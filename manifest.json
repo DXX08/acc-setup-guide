@@ -1,0 +1,19 @@
+{
+  "name": "ACC ECU, TC & Brake Bias — Guia de Cockpit",
+  "short_name": "ACC Cockpit",
+  "description": "Consulta rápida de ECU, TC, Brake Bias e Pressões de Pneus para Assetto Corsa Competizione.",
+  "start_url": "./index.html",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#090b10",
+  "theme_color": "#090b10",
+  "icons": [
+    {
+      "src": "./icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}

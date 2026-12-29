@@ -1,0 +1,1448 @@
+<!DOCTYPE html>
+<html lang="pt-PT" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#090b10" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/svg+xml" href="./icon.svg" />
+  <link rel="apple-touch-icon" href="./icon.svg" />
+  <title>ACC ECU, TC & Brake Bias — Guia Completo de Cockpit</title>
+  <!-- Tailwind CSS via CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Fontes Inter e JetBrains Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', 'sans-serif'],
+            mono: ['JetBrains Mono', 'monospace'],
+          },
+          colors: {
+            cockpit: {
+              bg: '#090b10',
+              panel: '#11151d',
+              card: '#161b26',
+              border: '#242c3d',
+              accent: '#ef4444',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #090b10; }
+    ::-webkit-scrollbar-thumb { background: #242c3d; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #37435c; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .accordion-content {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows 0.25s ease-out;
+    }
+    .accordion-content.open { grid-template-rows: 1fr; }
+    .accordion-inner { overflow: hidden; }
+  </style>
+</head>
+<body class="bg-cockpit-bg text-slate-100 font-sans antialiased min-h-screen flex flex-col">
+
+  <!-- Cabeçalho fixo compacto -->
+  <header id="mainHeader" class="sticky top-0 z-30 bg-cockpit-bg/90 backdrop-blur-md border-b border-cockpit-border">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 py-2 sm:py-3 flex items-center justify-between gap-2 sm:gap-3">
+      <div class="flex items-center gap-2 min-w-0">
+        <div class="w-7 h-7 sm:w-9 sm:h-9 rounded-lg sm:rounded-xl bg-gradient-to-br from-red-500 to-orange-600 flex items-center justify-center shadow-lg shadow-red-500/20 shrink-0">
+          <svg class="w-3.5 h-3.5 sm:w-5 sm:h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 14l4-4" />
+            <path d="M3.34 19a10 10 0 1 1 17.32 0" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-xs sm:text-base font-extrabold tracking-tight text-white whitespace-nowrap">
+            ACC <span class="text-red-500">ECU</span> • TC • <span class="text-amber-400">BB</span>
+          </h1>
+          <p id="headerSubtitle" class="hidden sm:block text-xs text-slate-400 truncate">GT3, GT4, GT2 &amp; Cup/ST • Consulta rápida de cockpit</p>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
+        <!-- Botão rápido para reabrir pesquisa quando recolhida -->
+        <button
+          id="headerSearchBtn"
+          type="button"
+          class="hidden inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-slate-200 transition active:scale-95"
+          title="Pesquisar"
+        >
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span id="headerSearchBtnText" class="hidden sm:inline">Pesquisar</span>
+        </button>
+
+        <!-- Botão de Idioma PT / EN -->
+        <button
+          id="langToggleBtn"
+          type="button"
+          class="inline-flex items-center gap-1 px-2 sm:px-2.5 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-[11px] sm:text-xs font-bold text-slate-200 transition active:scale-95"
+          title="PT / EN"
+        >
+          <span id="langLabel">EN</span>
+        </button>
+
+        <!-- Botão Modo Cockpit -->
+        <button
+          id="cockpitModeBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-400 transition active:scale-95"
+        >
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
+            <line x1="8" y1="21" x2="16" y2="21" />
+            <line x1="12" y1="17" x2="12" y2="21" />
+          </svg>
+          <span id="cockpitBtnText" class="hidden sm:inline">Modo Cockpit</span>
+        </button>
+
+        <!-- Botão do Guia Rápido recolhível -->
+        <button
+          id="toggleGuideBtn"
+          type="button"
+          class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-semibold text-slate-200 transition active:scale-95"
+          aria-expanded="false"
+          aria-controls="tcGuidePanel"
+        >
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <line x1="12" y1="16" x2="12" y2="12" />
+            <line x1="12" y1="8" x2="12.01" y2="8" />
+          </svg>
+          <span id="guideBtnText" class="hidden sm:inline">Guia Rápido</span>
+          <svg id="guideChevron" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <polyline points="6 9 12 15 18 9" />
+          </svg>
+        </button>
+      </div>
+    </div>
+
+    <!-- Secção recolhível: Guia Rápido (TC, BB e Pressões de Pneus) -->
+    <div id="tcGuidePanel" class="accordion-content border-t border-cockpit-border/60 bg-cockpit-panel/95">
+      <div class="accordion-inner">
+        <div id="guidePanelContent" class="max-w-7xl mx-auto px-3 sm:px-6 py-4 grid grid-cols-1 lg:grid-cols-3 gap-3">
+          <!-- Renderizado via JS para suportar PT/EN -->
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Barra superior do Modo Cockpit (oculta fora do modo cockpit) -->
+  <div id="cockpitTopBar" class="hidden sticky top-0 z-40 bg-cockpit-bg/95 backdrop-blur-md border-b border-cockpit-border px-3 sm:px-6 py-3">
+    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
+      <div id="cockpitFavSwitcher" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
+      <div id="cockpitCardToggles" class="flex items-center gap-1 bg-cockpit-panel border border-cockpit-border rounded-xl p-1"></div>
+      <div class="flex items-center gap-2 shrink-0">
+        <button
+          id="cockpitLangBtn"
+          type="button"
+          class="px-2.5 py-2 rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-slate-200 transition active:scale-95"
+        >EN</button>
+        <button
+          id="exitCockpitBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition active:scale-95"
+        >
+          <span id="exitCockpitText">Sair</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Conteúdo principal -->
+  <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 flex flex-col gap-4 sm:gap-5">
+
+    <!-- Barra de pesquisa + Separadores de Categoria + Filtros de Marca -->
+    <section id="filtersSection" class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
+      <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <div class="relative">
+        <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+          <circle cx="11" cy="11" r="8" />
+          <line x1="21" y1="21" x2="16.65" y2="16.65" />
+        </svg>
+        <input
+          id="searchInput"
+          type="text"
+          placeholder="Pesquisar carro ou marca (ex: 650S, 720S, 296, GT4, 935, Cup, MC20...)"
+          class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/60 focus:border-red-500 transition"
+          autocomplete="off"
+        />
+        <button
+          id="clearSearchBtn"
+          type="button"
+          class="hidden absolute right-2.5 top-1/2 -translate-y-1/2 p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-700/60"
+          title="Limpar pesquisa"
+        >
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Resultados rápidos da pesquisa (visíveis apenas quando há texto na pesquisa) -->
+      <div id="searchResultsBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+
+      <div id="brandFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </section>
+
+    <!-- Layout responsivo: Detalhe do carro a largura total -->
+    <section id="workspaceGrid" class="grid grid-cols-1 gap-4 sm:gap-5 items-start">
+      <div id="carDetail" class="w-full flex flex-col gap-4">
+        <!-- Gerado via JS -->
+      </div>
+    </section>
+  </main>
+
+  <footer id="mainFooter" class="border-t border-cockpit-border/70 bg-cockpit-panel/50 py-3 px-4 text-center">
+    <p id="footerText" class="text-[11px] text-slate-500">
+      Dados de referência comunitária para Assetto Corsa Competizione (ACC). Usa os valores de ECU, TC e Brake Bias como base e ajusta ao teu estilo e pista.
+    </p>
+  </footer>
+
+  <script>
+    /**
+     * Funções auxiliares para gerar tabelas de mapas ECU verificadas.
+     */
+    const m = (num, type, category, throttle, fuel, note) => ({ num, type, category, throttle, fuel, note });
+
+    const MAPS_OFFICIAL_8_STD = [
+      m(1, 'Seco 1 (Mais Rápido)', 'dry', 'Agressivo', 'Alto', 'Potência máxima para qualificação e corrida seca.'),
+      m(2, 'Seco 2', 'dry', 'Linear', 'Normal', 'Curva mais linear para saída de curva.'),
+      m(3, 'Seco 3', 'dry', 'Progressivo', 'Normal', 'Mais suave no início do pedal.'),
+      m(4, 'Seco 4 / Fuel Save', 'save', 'Progressivo', 'Baixo', 'Mapa económico para gestão de combustível.'),
+      m(5, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Piso húmido ou início de chuva.'),
+      m(6, 'Chuva 2', 'wet', 'Progressivo', 'Baixo', 'Chuva moderada.'),
+      m(7, 'Chuva 3', 'wet', 'Muito Progressivo', 'Baixo', 'Chuva forte / baixa aderência.'),
+      m(8, 'Pace Car / Box', 'emergency', 'Suave', 'Mínimo', 'Apenas voltas lentas, formação ou Full Course Yellow.'),
+    ];
+
+    const MAPS_HONDA_8 = [
+      m(1, 'Seco 1 (Pot. Máx.)', 'dry', 'Agressivo', 'Alto', 'Potência máxima, resposta direta.'),
+      m(2, 'Seco 2 (Pot. Máx.)', 'dry', 'Linear', 'Alto', 'Potência máxima, resposta linear.'),
+      m(3, 'Seco 3 (Pot. Máx.)', 'dry', 'Progressivo', 'Alto', 'Potência máxima, pedal mais suave.'),
+      m(4, 'Seco 4 (Pot. Máx.)', 'dry', 'Muito Progressivo', 'Alto', 'Potência máxima, ideal com pneus gastos.'),
+      m(5, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Piso húmido.'),
+      m(6, 'Chuva 2', 'wet', 'Progressivo', 'Baixo', 'Chuva moderada.'),
+      m(7, 'Chuva 3', 'wet', 'Muito Progressivo', 'Baixo', 'Chuva forte.'),
+      m(8, 'Pace Car / Box', 'emergency', 'Suave', 'Mínimo', 'Apenas voltas lentas / FCY.'),
+    ];
+
+    const MAPS_BMW_8 = [
+      m(1, 'Seco 1 (Linear)', 'dry', 'Linear', 'Alto', 'Potência máxima, resposta equilibrada.'),
+      m(2, 'Seco 2 (Progressivo)', 'dry', 'Progressivo', 'Alto', 'Potência máxima, mais suave no pedal.'),
+      m(3, 'Seco 3 (Agressivo)', 'dry', 'Agressivo', 'Alto', 'Potência máxima, resposta imediata.'),
+      m(4, 'Reserva / Engenheiros', 'save', 'Suave', 'Baixo', 'Mapa de reserva / teste de engenheiros.'),
+      m(5, 'Pace Car / Box', 'emergency', 'Suave', 'Mínimo', 'Voltas de formação ou Safety Car.'),
+      m(6, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Piso húmido.'),
+      m(7, 'Chuva 2', 'wet', 'Progressivo', 'Baixo', 'Chuva moderada.'),
+      m(8, 'Chuva 3', 'wet', 'Muito Progressivo', 'Baixo', 'Chuva forte.'),
+    ];
+
+    const MAPS_MERCEDES_3 = [
+      m(1, 'Seco 1 (Mais Rápido)', 'dry', 'Linear', 'Alto', 'Todos os 3 mapas são lineares em seco; Mapa 1 é o mais potente.'),
+      m(2, 'Seco 2', 'dry', 'Linear', 'Normal', 'Entrega linear ligeiramente mais calma.'),
+      m(3, 'Seco 3', 'dry', 'Linear', 'Baixo', 'Menor consumo / resposta mais suave.'),
+    ];
+
+    const MAPS_PORSCHE_991_10 = [
+      m(1, 'Normal 1', 'dry', 'Linear', 'Normal', 'Mapa de corrida equilibrado.'),
+      m(2, 'Normal 2', 'dry', 'Progressivo', 'Normal', 'Progressivo para gestão de pneus.'),
+      m(3, 'Normal 3', 'dry', 'Progressivo', 'Normal', 'Mais suave em curvas lentas.'),
+      m(4, 'Normal 4', 'dry', 'Muito Progressivo', 'Baixo', 'Piso húmido ou pneus muito gastos.'),
+      m(5, 'Quali 1 (Mais Pot.)', 'dry', 'Agressivo', 'Alto', 'Mais potência e resposta rápida.'),
+      m(6, 'Quali 2 (Mais Pot.)', 'dry', 'Linear', 'Alto', 'Mais potência com pedal linear.'),
+      m(7, 'Quali 3 (Mais Pot.)', 'dry', 'Progressivo', 'Alto', 'Mais potência com pedal progressivo.'),
+      m(8, 'Quali 4 (Mais Pot.)', 'dry', 'Muito Progressivo', 'Alto', 'Mais potência, saída suave.'),
+      m(9, 'Fuel Save', 'save', 'Suave', 'Muito Baixo', 'Poupança forte de combustível.'),
+      m(10, 'Pace Car / Box', 'emergency', 'Suave', 'Mínimo', 'Voltas lentas / Safety Car.'),
+    ];
+
+    const MAPS_MCLAREN_650S_9 = [
+      m(1, 'Seco 1 (Mais Rápido)', 'dry', 'Agressivo', 'Alto', 'Potência máxima. Padrão para seco e modo carreira.'),
+      m(2, 'Seco 2', 'dry', 'Linear', 'Normal', 'Curva mais linear e fácil de dosear.'),
+      m(3, 'Seco 3', 'dry', 'Progressivo', 'Médio', 'Mais suave no início do pedal.'),
+      m(4, 'Seco 4 / Fuel Save', 'save', 'Linear', 'Baixo', 'Poupança de combustível em piso seco.'),
+      m(5, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Piso húmido ou início de chuva.'),
+      m(6, 'Chuva 2', 'wet', 'Progressivo', 'Baixo', 'Chuva moderada.'),
+      m(7, 'Chuva 3', 'wet', 'Muito Progressivo', 'Baixo', 'Chuva intensa.'),
+      m(8, 'Chuva 4', 'wet', 'Muito Progressivo', 'Mínimo', 'Chuva torrencial / poças.'),
+      m(9, 'Pace Car / Box', 'emergency', 'Suave', 'Mínimo', 'Apenas voltas lentas ou Safety Car.'),
+    ];
+
+    const MAPS_MCLAREN_720S_12 = [
+      m(1, 'Quali / Mais Rápido', 'dry', 'Agressivo', 'Alto', '100% potência. Escolha padrão para seco.'),
+      m(2, 'Corrida 1', 'dry', 'Linear', 'Normal', 'Ligeiramente menos potência e pedal linear.'),
+      m(3, 'Corrida 2', 'dry', 'Progressivo', 'Médio', 'Mais progressivo à saída de curva.'),
+      m(4, 'Fuel Save 1', 'save', 'Linear', 'Baixo', 'Poupança nível 1.'),
+      m(5, 'Fuel Save 2', 'save', 'Linear', 'Muito Baixo', 'Poupança nível 2.'),
+      m(6, 'Fuel Save 3', 'save', 'Linear', 'Mínimo', 'Menor consumo possível em seco.'),
+      m(7, 'Arrefecer / Emergência', 'emergency', 'Progressivo', 'Muito Alto', 'Potência muito baixa; só para arrefecer o motor.'),
+      m(8, 'Húmido 1', 'wet', 'Progressivo', 'Alto', 'Curva de pedal para pista húmida.'),
+      m(9, 'Húmido 2', 'wet', 'Progressivo', 'Baixo', 'Menos potência e consumo reduzido em húmido.'),
+      m(10, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Resposta específica para chuva.'),
+      m(11, 'Chuva 2', 'wet', 'Progressivo', 'Normal', 'Mais seguro e ligeiramente mais lento.'),
+      m(12, 'Chuva 3', 'wet', 'Muito Progressivo', 'Normal', 'Máxima suavidade para chuva forte.'),
+    ];
+
+    const MAPS_FERRARI_296_10 = [
+      m(1, 'Seco / Padrão', 'dry', 'Agressivo', 'Alto', 'Mapa 1 é o padrão mais rápido para seco.'),
+      m(2, 'Mapa 2', 'dry', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(3, 'Mapa 3', 'dry', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(4, 'Mapa 4', 'save', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(5, 'Mapa 5', 'save', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(6, 'Mapa 6', 'save', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(7, 'Mapa 7', 'wet', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(8, 'Mapa 8', 'wet', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(9, 'Mapa 9', 'wet', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+      m(10, 'Mapa 10', 'wet', 'N/D', 'N/D', 'Sem descrição oficial publicada pela Kunos.'),
+    ];
+
+    const MAPS_JAGUAR_6 = [
+      m(1, 'Seco 1 (Mais Rápido)', 'dry', 'Agressivo', 'Alto', 'Potência máxima.'),
+      m(2, 'Seco 2', 'dry', 'Linear', 'Normal', 'Curva mais linear.'),
+      m(3, 'Seco 3', 'dry', 'Progressivo', 'Baixo', 'Mais suave / menor consumo.'),
+      m(4, 'Chuva 1', 'wet', 'Progressivo', 'Normal', 'Piso húmido.'),
+      m(5, 'Chuva 2', 'wet', 'Progressivo', 'Baixo', 'Chuva moderada.'),
+      m(6, 'Chuva 3', 'wet', 'Muito Progressivo', 'Baixo', 'Chuva forte.'),
+    ];
+
+    const MAPS_MUSTANG_4 = [
+      m(1, 'Mapa 1 (Mais Rápido)', 'dry', 'Agressivo', 'Alto', 'Do mais rápido (1) ao mais lento/económico (4).'),
+      m(2, 'Mapa 2', 'dry', 'Linear', 'Normal', 'Intermédio.'),
+      m(3, 'Mapa 3', 'save', 'Progressivo', 'Baixo', 'Mais suave / poupança.'),
+      m(4, 'Mapa 4 (Mais Lento)', 'wet', 'Muito Progressivo', 'Muito Baixo', 'Menor potência / piso escorregadio.'),
+    ];
+
+    const MAPS_GT4_STD = [
+      m(1, 'Seco / Mais Rápido', 'dry', 'Agressivo', 'Alto', 'Potência máxima e resposta direta do acelerador.'),
+      m(2, 'Seco Progressivo', 'dry', 'Progressivo', 'Normal', 'Acelerador mais suave em curvas lentas.'),
+      m(3, 'Fuel Save', 'save', 'Linear', 'Baixo', 'Reduz consumo e velocidade de ponta.'),
+      m(4, 'Chuva / Wet', 'wet', 'Muito Progressivo', 'Baixo', 'Menor binário inicial para piso molhado.'),
+    ];
+
+    const MAPS_CUP_STD = [
+      m(1, 'Seco / Mais Rápido', 'dry', 'Agressivo', 'Alto', 'Mapa padrão para qualificação e corrida seca.'),
+      m(2, 'Seco Progressivo', 'dry', 'Progressivo', 'Normal', 'Facilita a tração com pneus gastos.'),
+      m(3, 'Fuel Save', 'save', 'Linear', 'Baixo', 'Poupança de combustível.'),
+      m(4, 'Chuva / Wet', 'wet', 'Muito Progressivo', 'Baixo', 'Piso molhado / baixa aderência.'),
+    ];
+
+    /**
+     * Base de dados completa: GT3, GT4 (11), GT2 e Cup & ST.
+     */
+    const CARS_DATA = [
+      // ===================== GT3 =====================
+      { id: 'aston-v12-vantage', brand: 'Aston Martin', category: 'GT3', dataSource: 'official', name: 'Aston Martin V12 Vantage GT3', year: '2013–2018 • 6.0L V12 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 2–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–4', tcNote: 'V12 atmosférico com excelente resposta linear. Evita TC Cut alto para manter embalo em curva lenta.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal: trabalha bem com BB mais à frente.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'aston-v8-vantage', brand: 'Aston Martin', category: 'GT3', dataSource: 'official', name: 'Aston Martin V8 Vantage GT3', year: '2019 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 3–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–5', tcNote: 'Muito estável e previsível. Em seco anda com TC Cut em 0–1 na maioria das pistas.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito estável na travagem.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'audi-r8-lms', brand: 'Audi', category: 'GT3', dataSource: 'official', name: 'Audi R8 LMS GT3', year: '2015–2018 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup (sem TC2/Cut independente).', bbDry: '51.0% – 56.0%', bbNote: 'Motor central ágil na entrada.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'audi-r8-evo', brand: 'Audi', category: 'GT3', dataSource: 'official', name: 'Audi R8 LMS Evo', year: '2019 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup. Mais equilibrado que o 2015.', bbDry: '51.0% – 56.0%', bbNote: 'Baixar o BB ajuda a atacar vértices lentos.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'audi-r8-evo2', brand: 'Audi', category: 'GT3', dataSource: 'official', name: 'Audi R8 LMS Evo II', year: '2022 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central ágil; sobe ~1.0%–2.0% à chuva.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'bentley-2015', brand: 'Bentley', category: 'GT3', dataSource: 'official', name: 'Bentley Continental GT3 (2015)', year: '2015 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal pesado: precisa de BB mais para a frente.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'bentley-2018', brand: 'Bentley', category: 'GT3', dataSource: 'official', name: 'Bentley Continental GT3 (2018)', year: '2018 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 5–8 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup. Grande estabilidade sobre lancis.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito estável.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'bmw-m6', brand: 'BMW', category: 'GT3', dataSource: 'official', name: 'BMW M6 GT3', year: '2016–2021 • 4.4L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal grande; sobe ~1.5% à chuva.', maps: MAPS_BMW_8 },
+      { id: 'bmw-m4', brand: 'BMW', category: 'GT3', dataSource: 'official', name: 'BMW M4 GT3', year: '2022 • 3.0L Inline-6 Turbo', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 3–5 | TC Cut: 0–2', tcWet: 'TC1: 6–8 | TC Cut: 2–4', tcNote: 'Os mapas 1, 2 e 3 têm todos 100% de potência — muda apenas a curva do acelerador.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito equilibrado.', maps: MAPS_BMW_8 },
+      { id: 'emil-frey-jaguar', brand: 'Jaguar', category: 'GT3', dataSource: 'official', name: 'Emil Frey Jaguar G3', year: '2012–2018 • 5.0L V8 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 3–5', tcNote: 'Carro clássico muito reativo.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal; sobe o BB se a traseira fugir nas reduções.', maps: MAPS_JAGUAR_6 },
+      { id: 'ferrari-488', brand: 'Ferrari', category: 'GT3', dataSource: 'official', name: 'Ferrari 488 GT3', year: '2016–2019 • V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Usa TC1 médio (3–6) para domar a entrada do turbo.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central leve de frente.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'ferrari-488-evo', brand: 'Ferrari', category: 'GT3', dataSource: 'official', name: 'Ferrari 488 GT3 Evo', year: '2020 • V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Mais estável que a 488 base.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente em trail braking.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'ferrari-296', brand: 'Ferrari', category: 'GT3', dataSource: 'community', name: 'Ferrari 296 GT3', year: '2023 • V6 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 4–6 | TC Cut: 0–2', tcWet: 'TC1: 7–10 | TC Cut: 2–5', tcNote: 'Desenhada para usar bastante TC1 (4–6) sem perder tempo.', bbDry: '52.0% – 54.0%', bbNote: 'Referência típica: 52%–54% em seco.', maps: MAPS_FERRARI_296_10 },
+      { id: 'ford-mustang', brand: 'Ford', category: 'GT3', dataSource: 'community', name: 'Ford Mustang GT3', year: '2024 • 5.4L V8 NA', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito estável nas travagens fortes.', maps: MAPS_MUSTANG_4 },
+      { id: 'honda-nsx', brand: 'Honda', category: 'GT3', dataSource: 'official', name: 'Honda NSX GT3', year: '2017–2018 • 3.5L V6 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 4–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Entrada do turbo mais brusca que na Evo.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_HONDA_8 },
+      { id: 'honda-nsx-evo', brand: 'Honda', category: 'GT3', dataSource: 'official', name: 'Honda NSX GT3 Evo', year: '2019 • 3.5L V6 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Boa tração em ganchos lentos com TC1 entre 3 e 6.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_HONDA_8 },
+      { id: 'lamborghini-huracan', brand: 'Lamborghini', category: 'GT3', dataSource: 'official', name: 'Lamborghini Huracán GT3', year: '2015–2018 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'lamborghini-huracan-evo', brand: 'Lamborghini', category: 'GT3', dataSource: 'official', name: 'Lamborghini Huracán GT3 Evo', year: '2019 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Mais dócil que a versão 2015.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central equilibrado.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'lamborghini-huracan-evo2', brand: 'Lamborghini', category: 'GT3', dataSource: 'official', name: 'Lamborghini Huracán GT3 Evo2', year: '2023 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente rotação à entrada.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'lexus-rcf', brand: 'Lexus', category: 'GT3', dataSource: 'community', name: 'Lexus RC F GT3', year: '2018 • 5.4L V8 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 2–4 | TC Cut: 0–2', tcWet: 'TC1: 5–8 | TC Cut: 2–4', tcNote: 'Robusto sobre lancis e entrega muito linear.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito estável.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'mclaren-650s', brand: 'McLaren', category: 'GT3', dataSource: 'official', name: 'McLaren 650S GT3', year: '2015–2018 • Modo Carreira', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–5 | TC Cut: 0–2', tcWet: 'TC1: 6–8 | TC Cut: 3–5', tcNote: 'Em seco mantém o Mapa 1 e evita abusar do TC Cut.', bbDry: '54.0% – 57.0%', bbNote: 'Referência típica: 54%–57% em seco.', maps: MAPS_MCLAREN_650S_9 },
+      { id: 'mclaren-720s', brand: 'McLaren', category: 'GT3', dataSource: 'official', name: 'McLaren 720S GT3', year: '2019–2022 • 4.0L V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 2–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–4', tcNote: 'Ótima aderência traseira.', bbDry: '51.0% – 56.0%', bbNote: 'Gosta de BB relativamente baixo.', maps: MAPS_MCLAREN_720S_12 },
+      { id: 'mclaren-720s-evo', brand: 'McLaren', category: 'GT3', dataSource: 'official', name: 'McLaren 720S GT3 Evo', year: '2023 • 4.0L V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 2–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–4', tcNote: 'Evolução aerodinâmica muito estável.', bbDry: '52.0% – 54.0%', bbNote: 'Referência típica: 52%–54% em seco.', maps: MAPS_MCLAREN_720S_12 },
+      { id: 'mercedes-amg', brand: 'Mercedes', category: 'GT3', dataSource: 'official', name: 'Mercedes-AMG GT3', year: '2015–2019 • 6.2L V8 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 2–4 | TC Cut: 0–2', tcWet: 'TC1: 5–8 | TC Cut: 2–4', tcNote: 'Muito binário em baixa rotação.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal estável.', maps: MAPS_MERCEDES_3 },
+      { id: 'mercedes-amg-evo', brand: 'Mercedes', category: 'GT3', dataSource: 'official', name: 'Mercedes-AMG GT3 Evo', year: '2020 • 6.2L V8 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 2–4 | TC Cut: 0–2', tcWet: 'TC1: 5–8 | TC Cut: 2–4', tcNote: 'Fácil de controlar sobre lancis e travagens fortes.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal forte na travagem.', maps: MAPS_MERCEDES_3 },
+      { id: 'nissan-gtr-2015', brand: 'Nissan', category: 'GT3', dataSource: 'community', name: 'Nissan GT-R Nismo GT3 (2015)', year: '2015 • 3.8L V6 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal pesado.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'nissan-gtr-2018', brand: 'Nissan', category: 'GT3', dataSource: 'community', name: 'Nissan GT-R Nismo GT3 (2018)', year: '2018 • 3.8L V6 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Mais ágil que o 2015.', bbDry: '54.0% – 60.0%', bbNote: 'Estável a travar a direito.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'porsche-991', brand: 'Porsche', category: 'GT3', dataSource: 'official', name: 'Porsche 991 GT3 R', year: '2018 • 4.0L Flat-6', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '47.0% – 51.0%', bbNote: 'Motor traseiro = valores de BB mais baixos.', maps: MAPS_PORSCHE_991_10 },
+      { id: 'porsche-991-2', brand: 'Porsche', category: 'GT3', dataSource: 'official', name: 'Porsche 991.2 GT3 R', year: '2019 • 4.0L Flat-6', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '47.0% – 51.0%', bbNote: 'Sobe 0.5%–1.0% no fim do stint.', maps: MAPS_PORSCHE_991_10 },
+      { id: 'porsche-992', brand: 'Porsche', category: 'GT3', dataSource: 'community', name: 'Porsche 992 GT3 R', year: '2023 • 4.2L Flat-6', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '47.0% – 51.0%', bbNote: 'Sobe 0.5%–1.0% à chuva ou com menos combustível.', maps: MAPS_PORSCHE_991_10 },
+      { id: 'reiter-rex', brand: 'Reiter', category: 'GT3', dataSource: 'community', name: 'Reiter Engineering R-EX GT3', year: '2017 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 4–6 | TC Cut: 1–3', tcWet: 'TC1: 7–10 | TC Cut: 3–5', tcNote: 'Exige cuidado com a traseira e TC mais conservador.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_OFFICIAL_8_STD },
+
+      // ===================== GT4 =====================
+      { id: 'alpine-a110-gt4', brand: 'Alpine', category: 'GT4', dataSource: 'community', name: 'Alpine A110 GT4', year: 'GT4 • 1.8L Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Super leve e ágil.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central muito leve.', maps: MAPS_GT4_STD },
+      { id: 'aston-v8-gt4', brand: 'Aston Martin', category: 'GT4', dataSource: 'community', name: 'Aston Martin V8 Vantage GT4', year: 'GT4 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Estável e ótimo para aprender nos GT4.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro estável.', maps: MAPS_GT4_STD },
+      { id: 'audi-r8-gt4', brand: 'Audi', category: 'GT4', dataSource: 'community', name: 'Audi R8 LMS GT4', year: 'GT4 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Muito rápido em reta.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_GT4_STD },
+      { id: 'bmw-m4-gt4', brand: 'BMW', category: 'GT4', dataSource: 'community', name: 'BMW M4 GT4', year: 'GT4 • 3.0L Inline-6 Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 5–8 (sem TC Cut)', tcNote: 'Um dos GT4 mais fáceis e consistentes.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro.', maps: MAPS_GT4_STD },
+      { id: 'chevy-camaro-gt4', brand: 'Chevrolet', category: 'GT4', dataSource: 'community', name: 'Chevrolet Camaro GT4.R', year: 'GT4 • 6.2L V8 NA', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 5–8 (sem TC Cut)', tcNote: 'Muito binário em baixa.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro pesado.', maps: MAPS_GT4_STD },
+      { id: 'ginetta-g55-gt4', brand: 'Ginetta', category: 'GT4', dataSource: 'community', name: 'Ginetta G55 GT4', year: 'GT4 • 3.7L V6 NA', layout: 'Motor Dianteiro-Central', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 5–8 (sem TC Cut)', tcNote: 'Muito ágil em curvas técnicas.', bbDry: '54.0% – 60.0%', bbNote: 'Bom equilíbrio em travagem.', maps: MAPS_GT4_STD },
+      { id: 'ktm-xbow-gt4', brand: 'KTM', category: 'GT4', dataSource: 'community', name: 'KTM X-Bow GT4', year: 'GT4 • 2.0L Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Ótima velocidade em curva.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central leve.', maps: MAPS_GT4_STD },
+      { id: 'maserati-gt4', brand: 'Maserati', category: 'GT4', dataSource: 'community', name: 'Maserati GranTurismo MC GT4', year: 'GT4 • 4.7L V8 NA', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 0 (sem TC/ABS)', tcWet: 'TC1: 0 (sem TC/ABS)', tcNote: 'Sem ABS nem TC no jogo — controlo total nos pedais!', bbDry: '54.0% – 60.0%', bbNote: 'Sem ABS, o ajuste fino do BB é crucial.', maps: MAPS_GT4_STD },
+      { id: 'mclaren-570s-gt4', brand: 'McLaren', category: 'GT4', dataSource: 'community', name: 'McLaren 570S GT4', year: 'GT4 • 3.8L V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Rápido em reta.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central equilibrado.', maps: MAPS_GT4_STD },
+      { id: 'mercedes-amg-gt4', brand: 'Mercedes', category: 'GT4', dataSource: 'community', name: 'Mercedes-AMG GT4', year: 'GT4 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Muito estável em stints longos.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro seguro.', maps: MAPS_GT4_STD },
+      { id: 'porsche-718-gt4', brand: 'Porsche', category: 'GT4', dataSource: 'community', name: 'Porsche 718 Cayman GT4 CS', year: 'GT4 • 3.8L Flat-6', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Muito equilibrado e dócil.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente em trail braking.', maps: MAPS_GT4_STD },
+
+      // ===================== GT2 =====================
+      { id: 'audi-r8-gt2', brand: 'Audi', category: 'GT2', dataSource: 'community', name: 'Audi R8 LMS GT2', year: 'GT2 • 5.2L V10 NA (640 cv)', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Muita potência e menos apoio aero que um GT3.', bbDry: '51.0% – 56.0%', bbNote: 'Trava cedo e com suavidade.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'ktm-xbow-gt2', brand: 'KTM', category: 'GT2', dataSource: 'community', name: 'KTM X-Bow GT2', year: 'GT2 • 2.5L Inline-5 Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–9 (sem TC Cut)', tcNote: 'Muito leve e veloz em reta.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente poder de travagem.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'maserati-mc20-gt2', brand: 'Maserati', category: 'GT2', dataSource: 'community', name: 'Maserati MC20 GT2', year: 'GT2 • 3.0L V6 Twin-Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Velocidade de ponta impressionante.', bbDry: '51.0% – 56.0%', bbNote: 'Equilibrado nas travagens.', maps: MAPS_OFFICIAL_8_STD },
+      { id: 'mercedes-amg-gt2', brand: 'Mercedes', category: 'GT2', dataSource: 'community', name: 'Mercedes-AMG GT2', year: 'GT2 • 4.0L V8 Twin-Turbo (707 cv)', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–10 | TC Cut: 3–5', tcNote: 'O GT2 mais potente da grelha.', bbDry: '54.0% – 60.0%', bbNote: 'Estável nas reduções fortes.', maps: MAPS_MERCEDES_3 },
+      { id: 'porsche-935', brand: 'Porsche', category: 'GT2', dataSource: 'community', name: 'Porsche 935 (2019)', year: 'GT2 • 3.8L Flat-6 Twin-Turbo', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–7 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Potência brutal com motor traseiro.', bbDry: '47.0% – 51.0%', bbNote: 'Sobe 0.5%–1.0% com depósito vazio.', maps: MAPS_PORSCHE_991_10 },
+      { id: 'porsche-911-gt2-rs', brand: 'Porsche', category: 'GT2', dataSource: 'community', name: 'Porsche 911 GT2 RS CS', year: 'GT2 • 3.8L Flat-6 Twin-Turbo', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–7 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Muito exigente na tração à saída.', bbDry: '47.0% – 51.0%', bbNote: 'Mantém margem de segurança no BB.', maps: MAPS_PORSCHE_991_10 },
+
+      // ===================== Cup & ST =====================
+      { id: 'ferrari-488-challenge', brand: 'Ferrari', category: 'Cup & ST', dataSource: 'community', name: 'Ferrari 488 Challenge Evo', year: 'Challenge • V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Mais potência e menos aero que o 488 GT3.', bbDry: '51.0% – 56.0%', bbNote: 'Trava mais cedo que num GT3.', maps: MAPS_CUP_STD },
+      { id: 'lamborghini-st', brand: 'Lamborghini', category: 'Cup & ST', dataSource: 'community', name: 'Lamborghini Huracán ST', year: 'Super Trofeo • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Vivo de traseira em curvas rápidas.', bbDry: '51.0% – 56.0%', bbNote: 'Subir o BB estabiliza em chicanes rápidas.', maps: MAPS_CUP_STD },
+      { id: 'lamborghini-st-evo2', brand: 'Lamborghini', category: 'Cup & ST', dataSource: 'community', name: 'Lamborghini Huracán ST Evo2', year: 'Super Trofeo • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Mais veloz e estável que o ST original.', bbDry: '51.0% – 56.0%', bbNote: 'Sobe 1%–1.5% em pista húmida.', maps: MAPS_CUP_STD },
+      { id: 'porsche-991-cup', brand: 'Porsche', category: 'Cup & ST', dataSource: 'community', name: 'Porsche 991 II GT3 Cup', year: 'Cup • 4.0L Flat-6 NA', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 0 (sem TC/ABS)', tcWet: 'TC1: 0 (sem TC/ABS)', tcNote: 'Não tem TC nem ABS!', bbDry: '47.0% – 51.0%', bbNote: 'Se bloquear a frente baixa 0.5%; atrás sobe 1.0%.', maps: MAPS_CUP_STD },
+      { id: 'porsche-992-cup', brand: 'Porsche', category: 'Cup & ST', dataSource: 'community', name: 'Porsche 992 GT3 Cup', year: 'Cup • 4.0L Flat-6 NA', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 0 (sem TC/ABS)', tcWet: 'TC1: 0 (sem TC/ABS)', tcNote: 'Continua sem TC e sem ABS.', bbDry: '47.0% – 51.0%', bbNote: 'Sensível à queda de combustível.', maps: MAPS_CUP_STD },
+      { id: 'bmw-m2-cs', brand: 'BMW', category: 'Cup & ST', dataSource: 'community', name: 'BMW M2 CS Racing', year: 'Cup / TCX • 3.0L Inline-6 Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–4 (sem TC Cut)', tcWet: 'TC1: 5–8 (sem TC Cut)', tcNote: 'Ideal para iniciação.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro previsível.', maps: [
+        m(1, '365 cv (Corrida)', 'dry', 'Linear', 'Alto', 'Versão padrão de corrida no ACC.'),
+        m(2, '450 cv (Livre)', 'dry', 'Agressivo', 'Alto', 'Potência máxima.'),
+        m(3, 'Chuva / Suave', 'wet', 'Progressivo', 'Baixo', 'Mais fácil de dosear em molhado.'),
+      ] }
+    ];
+
+    const I18N = {
+      pt: {
+        subtitle: 'GT3, GT4, GT2 & Cup/ST • Consulta rápida de cockpit',
+        cockpitMode: 'Modo Cockpit',
+        exitCockpit: 'Sair',
+        guideBtn: 'Guia Rápido',
+        searchPlaceholder: 'Pesquisar carro ou marca (ex: 650S, 720S, 296, GT4, 935, Cup, MC20...)',
+        searchAnotherCar: 'Pesquisar outro carro',
+        searchShort: 'Pesquisar',
+        all: 'Todos',
+        favorites: '★ Favoritos',
+        noResults: 'Nenhum carro encontrado para os filtros atuais.',
+        clearFilters: 'Limpar filtros',
+        officialBadge: '✓ Oficial (Kunos)',
+        communityBadge: '⚠ Sem lista oficial Kunos',
+        tc2Yes: 'TC1 + TC2 (Cut)',
+        tc2No: 'Apenas TC1',
+        dry: 'Seco',
+        wet: 'Chuva',
+        save: 'Fuel Save',
+        emergency: 'Emerg./SC',
+        typicalRange: 'Faixa Típica',
+        rainAdjust: '+1.0% a +2.0%',
+        bbDisclaimer: 'Não existe um número oficial único; depende da pista, altura e estilo de travagem.',
+        mapCol: 'Mapa',
+        typeCol: 'Tipo',
+        throttleCol: 'Acelerador',
+        fuelCol: 'Consumo',
+        notesCol: 'Notas',
+        mapsUnit: 'mapas de motor (ECU)',
+        escHint: 'Prima Esc para sair do Modo Cockpit',
+        recDry: 'Mapa Seco',
+        recWet: 'Mapa Chuva',
+        footer: 'Dados de referência comunitária para Assetto Corsa Competizione (ACC). Usa os valores de ECU, TC e Brake Bias como base e ajusta ao teu estilo e pista.',
+        guideTcTitle: 'Controlo de Tração',
+        guideTcLi1: '<strong>TC1 (quando atua):</strong> sobe se a traseira foge logo ao acelerar; baixa para mais rotação à saída.',
+        guideTcLi2: '<strong>TC Cut / TC2:</strong> mantém baixo (0–3) em seco; sobe à chuva ou com pneus gastos.',
+        guideTcLi3: '<strong>Ordem:</strong> acerta primeiro o TC1 e só depois o TC Cut.',
+        guideBbTitle: 'Repartição de Travagem',
+        guideBbLi1: '<strong>Traseiro:</strong> 47%–51% • <strong>Central:</strong> 51%–56% • <strong>Frontal:</strong> 54%–60%.',
+        guideBbLi2: '<strong>Subir %:</strong> mais estabilidade. <strong>Baixar %:</strong> mais rotação à entrada.',
+        guideBbLi3: 'Em chuva, sobe geralmente <strong>+1.0% a +2.0%</strong>.',
+        guidePsiTitle: 'Pressões de Pneus (ACC)',
+        guidePsiWindow: 'Janela ideal: <strong>26.0–27.0 PSI</strong> e <strong>75–95°C</strong> (normal: 26.5–26.7 | rápida: 26.7–26.9 | lancis: 26.9–27.0).',
+        guidePsiRule: '<strong>Regra:</strong> 1 outlap + 2 voltas rápidas. Por cada +1°C face ao setup, baixa <strong>0.1 PSI</strong> nos 4 pneus.',
+        setupTempLabel: 'Temp. Pista do Setup (°C)',
+        currentTempLabel: 'Temp. Pista Atual (°C)',
+        adjustLabel: 'Ajuste nos 4 pneus',
+        noAdjust: 'Sem ajuste (0.0 PSI)',
+        tabTc: 'TC',
+        tabTcSub: 'Controlo de Tração',
+        tabBb: 'BB',
+        tabBbSub: 'Brake Bias',
+        tabMap: 'MAP',
+        tabMapSub: 'Mapas de Motor',
+        tabTyre: 'Tire Pressure',
+        tabTyreSub: 'Pressão dos Pneus',
+        tyreTitle: 'Calculadora de Pressões de Pneus',
+        tyreDesc: 'Compensa a pressão inicial face à temperatura da pista antes de sair para a pista.',
+        tyreSetupHint: 'Setups base do jogo (Safe / Aggressive): feitos para 21–23°C ambiente e 28–30°C pista (usa 28°C como padrão se não souberes).',
+        tyreTargetsTitle: 'Alvos no final da 3.ª volta consistente',
+        tyreNormal: 'Pistas normais',
+        tyreFast: 'Pistas rápidas',
+        tyreCurbs: 'Lancis agressivos',
+        tyreGolden: 'Regra de ouro: não alteres mais nada no setup antes de acertares as pressões e temperaturas dos pneus.'
+      },
+      en: {
+        subtitle: 'GT3, GT4, GT2 & Cup/ST • Quick cockpit reference',
+        cockpitMode: 'Cockpit Mode',
+        exitCockpit: 'Exit',
+        guideBtn: 'Quick Guide',
+        searchPlaceholder: 'Search car or brand (e.g. 650S, 720S, 296, GT4, 935, Cup, MC20...)',
+        searchAnotherCar: 'Search another car',
+        searchShort: 'Search',
+        all: 'All',
+        favorites: '★ Favorites',
+        noResults: 'No cars found for the current filters.',
+        clearFilters: 'Clear filters',
+        officialBadge: '✓ Official (Kunos)',
+        communityBadge: '⚠ No official Kunos list',
+        tc2Yes: 'TC1 + TC2 (Cut)',
+        tc2No: 'TC1 Only',
+        dry: 'Dry',
+        wet: 'Wet',
+        save: 'Fuel Save',
+        emergency: 'Emerg./SC',
+        typicalRange: 'Typical Range',
+        rainAdjust: '+1.0% to +2.0%',
+        bbDisclaimer: 'There is no single official number; depends on track, ride height and braking style.',
+        mapCol: 'Map',
+        typeCol: 'Type',
+        throttleCol: 'Throttle',
+        fuelCol: 'Fuel',
+        notesCol: 'Notes',
+        mapsUnit: 'engine maps (ECU)',
+        escHint: 'Press Esc to exit Cockpit Mode',
+        recDry: 'Dry Map',
+        recWet: 'Wet Map',
+        footer: 'Community reference data for Assetto Corsa Competizione (ACC). Use ECU, TC and Brake Bias values as a baseline and adjust to your style and track.',
+        guideTcTitle: 'Traction Control',
+        guideTcLi1: '<strong>TC1 (when it kicks in):</strong> raise if rear snaps on throttle; lower for more rotation on exit.',
+        guideTcLi2: '<strong>TC Cut / TC2:</strong> keep low (0–3) in dry; raise in wet or with worn tyres.',
+        guideTcLi3: '<strong>Order:</strong> dial in TC1 first, then TC Cut if still losing traction.',
+        guideBbTitle: 'Brake Bias',
+        guideBbLi1: '<strong>Rear:</strong> 47%–51% • <strong>Mid:</strong> 51%–56% • <strong>Front:</strong> 54%–60%.',
+        guideBbLi2: '<strong>Higher %:</strong> more stability. <strong>Lower %:</strong> more rotation on entry.',
+        guideBbLi3: 'In wet conditions, usually raise by <strong>+1.0% to +2.0%</strong>.',
+        guidePsiTitle: 'Tyre Pressures (ACC)',
+        guidePsiWindow: 'Target window: <strong>26.0–27.0 PSI</strong> and <strong>75–95°C</strong> (normal: 26.5–26.7 | fast: 26.7–26.9 | curbs: 26.9–27.0).',
+        guidePsiRule: '<strong>Rule:</strong> 1 outlap + 2 fast laps. For each +1°C above setup temp, lower by <strong>0.1 PSI</strong> on all 4 tyres.',
+        setupTempLabel: 'Setup Track Temp (°C)',
+        currentTempLabel: 'Current Track Temp (°C)',
+        adjustLabel: 'Adjust all 4 tyres',
+        noAdjust: 'No adjustment (0.0 PSI)',
+        tabTc: 'TC',
+        tabTcSub: 'Traction Control',
+        tabBb: 'BB',
+        tabBbSub: 'Brake Bias',
+        tabMap: 'MAP',
+        tabMapSub: 'Engine Maps',
+        tabTyre: 'Tire Pressure',
+        tabTyreSub: 'PSI Calculator',
+        tyreTitle: 'Tyre Pressure Calculator',
+        tyreDesc: 'Compensate initial tyre pressure based on track temperature before heading out.',
+        tyreSetupHint: 'Base game setups (Safe / Aggressive): made for 21–23°C ambient and 28–30°C track (use 28°C as default if unsure).',
+        tyreTargetsTitle: 'Targets at the finish line of lap 3',
+        tyreNormal: 'Normal tracks',
+        tyreFast: 'Fast tracks',
+        tyreCurbs: 'Nasty curbs',
+        tyreGolden: 'Golden rule: do not change anything else in the setup until tyre pressures and temps are dialed in.'
+      }
+    };
+
+    const BADGE_STYLES = {
+      dry: 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30',
+      save: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+      wet: 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+      emergency: 'bg-red-500/15 text-red-400 border-red-500/30'
+    };
+
+    const CAT_BADGE = {
+      GT3: 'bg-red-500/15 text-red-400 border-red-500/30',
+      GT4: 'bg-amber-500/15 text-amber-400 border-amber-500/30',
+      GT2: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
+      'Cup & ST': 'bg-sky-500/15 text-sky-400 border-sky-500/30',
+    };
+
+    const CATEGORIES = ['Todos', 'Favoritos', 'GT3', 'GT4', 'GT2', 'Cup & ST'];
+
+    function loadJSON(key, fallback) {
+      try {
+        const raw = localStorage.getItem(key);
+        return raw ? JSON.parse(raw) : fallback;
+      } catch {
+        return fallback;
+      }
+    }
+
+    function saveJSON(key, value) {
+      try {
+        localStorage.setItem(key, JSON.stringify(value));
+      } catch {}
+    }
+
+    function loadLastCarId() {
+      try {
+        const id = localStorage.getItem('acc_last_car_id');
+        return CARS_DATA.some(c => c.id === id) ? id : 'mclaren-650s';
+      } catch {
+        return 'mclaren-650s';
+      }
+    }
+
+    let state = {
+      lang: (localStorage.getItem('acc_lang') === 'en') ? 'en' : 'pt',
+      category: 'Todos',
+      brand: 'Todos',
+      query: '',
+      selectedCarId: loadLastCarId(),
+      favorites: loadJSON('acc_favorites', []),
+      cockpitMode: false,
+      cockpitCards: loadJSON('acc_cockpit_cards', { tc: true, bb: true, map: true, psi: true }),
+      searchCollapsed: false,
+      activeTab: 'tc',
+      setupTemp: 28,
+      currentTemp: 30
+    };
+
+    const t = (key) => I18N[state.lang][key] || key;
+
+    const mainHeader = document.getElementById('mainHeader');
+    const headerSearchBtn = document.getElementById('headerSearchBtn');
+    const cockpitTopBar = document.getElementById('cockpitTopBar');
+    const cockpitFavSwitcher = document.getElementById('cockpitFavSwitcher');
+    const cockpitCardToggles = document.getElementById('cockpitCardToggles');
+    const filtersSection = document.getElementById('filtersSection');
+    const workspaceGrid = document.getElementById('workspaceGrid');
+    const mainFooter = document.getElementById('mainFooter');
+    const categoryTabsEl = document.getElementById('categoryTabs');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const searchResultsBar = document.getElementById('searchResultsBar');
+    const brandFiltersEl = document.getElementById('brandFilters');
+    const carDetailEl = document.getElementById('carDetail');
+    const toggleGuideBtn = document.getElementById('toggleGuideBtn');
+    const tcGuidePanel = document.getElementById('tcGuidePanel');
+    const guideChevron = document.getElementById('guideChevron');
+    const guidePanelContent = document.getElementById('guidePanelContent');
+    const langToggleBtn = document.getElementById('langToggleBtn');
+    const cockpitLangBtn = document.getElementById('cockpitLangBtn');
+    const cockpitModeBtn = document.getElementById('cockpitModeBtn');
+    const exitCockpitBtn = document.getElementById('exitCockpitBtn');
+
+    function formatPsiAdjustment(setupTemp, currentTemp) {
+      const diff = Number(currentTemp) - Number(setupTemp);
+      if (isNaN(diff)) return { text: '0.0 PSI', cls: 'text-slate-300' };
+      const adj = -(diff * 0.1);
+      if (Math.abs(adj) < 0.001) return { text: t('noAdjust'), cls: 'text-slate-300' };
+      const sign = adj > 0 ? '+' : '';
+      return {
+        text: `${sign}${adj.toFixed(1)} PSI`,
+        cls: adj < 0 ? 'text-amber-400' : 'text-sky-400'
+      };
+    }
+
+    function selectCar(carId) {
+      state.selectedCarId = carId;
+      try { localStorage.setItem('acc_last_car_id', carId); } catch {}
+    }
+
+    function toggleFavorite(carId) {
+      if (state.favorites.includes(carId)) {
+        state.favorites = state.favorites.filter(id => id !== carId);
+      } else {
+        state.favorites.push(carId);
+      }
+      saveJSON('acc_favorites', state.favorites);
+      renderAll();
+    }
+
+    function getRecommendedMaps(car) {
+      const dryMap = car.maps.find(mp => mp.category === 'dry') || car.maps[0];
+      const wetMap = car.maps.find(mp => mp.category === 'wet') || car.maps[car.maps.length - 1];
+      return { dryMap, wetMap };
+    }
+
+    function applyStaticTranslations() {
+      document.documentElement.lang = state.lang === 'en' ? 'en' : 'pt-PT';
+      document.getElementById('headerSubtitle').textContent = t('subtitle');
+      document.getElementById('headerSearchBtnText').textContent = t('searchShort');
+      document.getElementById('cockpitBtnText').textContent = t('cockpitMode');
+      document.getElementById('guideBtnText').textContent = t('guideBtn');
+      document.getElementById('exitCockpitText').textContent = t('exitCockpit');
+      document.getElementById('footerText').textContent = t('footer');
+      searchInput.placeholder = t('searchPlaceholder');
+      const nextLang = state.lang === 'pt' ? 'EN' : 'PT';
+      document.getElementById('langLabel').textContent = nextLang;
+      cockpitLangBtn.textContent = nextLang;
+    }
+
+    function renderGuidePanel() {
+      const res = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+      guidePanelContent.innerHTML = `
+        <div class="rounded-xl bg-cockpit-card border border-cockpit-border p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-emerald-500/15 text-emerald-400 font-mono text-[11px] font-bold">TC1 vs TC Cut</span>
+            <span class="text-xs font-bold text-white">${t('guideTcTitle')}</span>
+          </div>
+          <ul class="text-xs text-slate-300 leading-relaxed space-y-1 list-disc list-inside">
+            <li>${t('guideTcLi1')}</li>
+            <li>${t('guideTcLi2')}</li>
+            <li>${t('guideTcLi3')}</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-cockpit-card border border-cockpit-border p-3.5 space-y-2">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-amber-500/15 text-amber-400 font-mono text-[11px] font-bold">BRAKE BIAS</span>
+            <span class="text-xs font-bold text-white">${t('guideBbTitle')}</span>
+          </div>
+          <ul class="text-xs text-slate-300 leading-relaxed space-y-1 list-disc list-inside">
+            <li>${t('guideBbLi1')}</li>
+            <li>${t('guideBbLi2')}</li>
+            <li>${t('guideBbLi3')}</li>
+          </ul>
+        </div>
+        <div class="rounded-xl bg-cockpit-card border border-cockpit-border p-3.5 space-y-2.5">
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 rounded-md bg-sky-500/15 text-sky-400 font-mono text-[11px] font-bold">PSI</span>
+            <span class="text-xs font-bold text-white">${t('guidePsiTitle')}</span>
+          </div>
+          <p class="text-[11px] text-slate-300 leading-relaxed">${t('guidePsiWindow')}</p>
+          <p class="text-[11px] text-slate-400 leading-relaxed">${t('guidePsiRule')}</p>
+          <p class="text-[11px] text-sky-300/90 leading-relaxed">${t('tyreSetupHint')}</p>
+          <div class="grid grid-cols-2 gap-2 pt-1">
+            <label class="flex flex-col gap-1 text-[10px] font-bold text-slate-400 uppercase">
+              ${t('setupTempLabel')}
+              <input id="guideSetupTemp" type="number" step="1" value="${state.setupTemp}" class="px-2.5 py-1.5 rounded-lg bg-cockpit-panel border border-cockpit-border text-xs font-mono text-white" />
+            </label>
+            <label class="flex flex-col gap-1 text-[10px] font-bold text-slate-400 uppercase">
+              ${t('currentTempLabel')}
+              <input id="guideCurrentTemp" type="number" step="1" value="${state.currentTemp}" class="px-2.5 py-1.5 rounded-lg bg-cockpit-panel border border-cockpit-border text-xs font-mono text-white" />
+            </label>
+          </div>
+          <div class="flex items-center justify-between px-3 py-1.5 rounded-lg bg-cockpit-panel border border-cockpit-border text-xs">
+            <span class="text-slate-400">${t('adjustLabel')}</span>
+            <span id="guidePsiResult" class="font-mono font-bold ${res.cls}">${res.text}</span>
+          </div>
+        </div>
+      `;
+
+      const sEl = document.getElementById('guideSetupTemp');
+      const cEl = document.getElementById('guideCurrentTemp');
+      const onGuideCalc = () => {
+        state.setupTemp = Number(sEl.value);
+        state.currentTemp = Number(cEl.value);
+        const r = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+        const resEl = document.getElementById('guidePsiResult');
+        if (resEl) {
+          resEl.textContent = r.text;
+          resEl.className = `font-mono font-bold ${r.cls}`;
+        }
+        const tabSetup = document.getElementById('tabSetupTemp');
+        const tabCurrent = document.getElementById('tabCurrentTemp');
+        const tabRes = document.getElementById('tabPsiResult');
+        if (tabSetup) tabSetup.value = state.setupTemp;
+        if (tabCurrent) tabCurrent.value = state.currentTemp;
+        if (tabRes) {
+          tabRes.textContent = r.text;
+          tabRes.className = `font-mono text-2xl sm:text-3xl font-extrabold ${r.cls}`;
+        }
+      };
+      sEl.addEventListener('input', onGuideCalc);
+      cEl.addEventListener('input', onGuideCalc);
+    }
+
+    function renderCategoryTabs() {
+      categoryTabsEl.innerHTML = CATEGORIES.map(cat => {
+        let count = CARS_DATA.length;
+        if (cat === 'Favoritos') count = state.favorites.length;
+        else if (cat !== 'Todos') count = CARS_DATA.filter(c => c.category === cat).length;
+
+        const label = cat === 'Todos' ? t('all') : (cat === 'Favoritos' ? t('favorites') : cat);
+        const active = state.category === cat;
+        const cls = active
+          ? 'bg-white text-slate-950 border-white shadow-sm'
+          : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800 hover:text-white';
+
+        return `
+          <button
+            type="button"
+            data-cat="${cat}"
+            class="px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 ${cls}"
+          >
+            <span>${label}</span>
+            <span class="font-mono text-[10px] ${active ? 'text-slate-600' : 'text-slate-500'}">${count}</span>
+          </button>
+        `;
+      }).join('');
+
+      categoryTabsEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.category = btn.dataset.cat;
+          state.brand = 'Todos';
+          renderAll();
+        });
+      });
+    }
+
+    function renderBrandFilters() {
+      let pool = CARS_DATA;
+      if (state.category === 'Favoritos') pool = CARS_DATA.filter(c => state.favorites.includes(c.id));
+      else if (state.category !== 'Todos') pool = CARS_DATA.filter(c => c.category === state.category);
+
+      const brands = ['Todos', ...Array.from(new Set(pool.map(c => c.brand))).sort()];
+
+      brandFiltersEl.innerHTML = brands.map(brand => {
+        const active = state.brand === brand;
+        const label = brand === 'Todos' ? t('all') : brand;
+        const cls = active
+          ? 'bg-red-500 text-white border-red-500 shadow-sm shadow-red-500/30'
+          : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800 hover:text-white';
+        return `
+          <button
+            type="button"
+            data-brand="${brand}"
+            class="px-3 py-1.5 rounded-xl border text-xs font-semibold whitespace-nowrap transition active:scale-95 ${cls}"
+          >
+            ${label}
+          </button>
+        `;
+      }).join('');
+
+      brandFiltersEl.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.brand = btn.dataset.brand;
+          renderAll();
+        });
+      });
+    }
+
+    function getFilteredCars() {
+      const q = state.query.trim().toLowerCase();
+      return CARS_DATA.filter(car => {
+        const matchCat =
+          state.category === 'Todos' ||
+          (state.category === 'Favoritos' && state.favorites.includes(car.id)) ||
+          car.category === state.category;
+        const matchBrand = state.brand === 'Todos' || car.brand === state.brand;
+        const matchQuery = !q ||
+          car.name.toLowerCase().includes(q) ||
+          car.brand.toLowerCase().includes(q) ||
+          car.category.toLowerCase().includes(q) ||
+          car.year.toLowerCase().includes(q);
+        return matchCat && matchBrand && matchQuery;
+      });
+    }
+
+    function renderSearchResultsBar(filtered) {
+      const hasQuery = state.query.trim().length > 0;
+      if (!hasQuery || filtered.length === 0) {
+        searchResultsBar.classList.add('hidden');
+        searchResultsBar.innerHTML = '';
+        return;
+      }
+
+      searchResultsBar.classList.remove('hidden');
+      searchResultsBar.innerHTML = filtered.map(car => {
+        const active = car.id === state.selectedCarId;
+        const cls = active
+          ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm shadow-amber-500/25'
+          : 'bg-cockpit-card text-slate-200 border-cockpit-border hover:bg-slate-800 hover:text-white';
+        const catStyle = active ? 'text-slate-800' : 'text-slate-400';
+        return `
+          <button
+            type="button"
+            data-search-car="${car.id}"
+            class="px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 ${cls}"
+          >
+            <span>${car.name}</span>
+            <span class="font-mono text-[10px] ${catStyle}">${car.category}</span>
+          </button>
+        `;
+      }).join('');
+
+      searchResultsBar.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectCar(btn.dataset.searchCar);
+          state.searchCollapsed = true;
+          renderAll();
+        });
+      });
+    }
+
+    function renderCockpitTopBar(car) {
+      const favCars = CARS_DATA.filter(c => state.favorites.includes(c.id));
+      const pool = favCars.length > 0 ? favCars : [car];
+      cockpitFavSwitcher.innerHTML = pool.map(c => {
+        const active = c.id === car.id;
+        const cls = active
+          ? 'bg-red-500 text-white border-red-500'
+          : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800';
+        return `<button type="button" data-cid="${c.id}" class="px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition ${cls}">${c.name}</button>`;
+      }).join('');
+
+      cockpitFavSwitcher.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          selectCar(btn.dataset.cid);
+          renderAll();
+        });
+      });
+
+      const toggleItems = [
+        { key: 'tc', label: 'TC', activeCls: 'bg-emerald-500 text-slate-950' },
+        { key: 'bb', label: 'BB', activeCls: 'bg-amber-500 text-slate-950' },
+        { key: 'map', label: 'MAP', activeCls: 'bg-red-500 text-white' },
+        { key: 'psi', label: 'PSI', activeCls: 'bg-sky-500 text-slate-950' }
+      ];
+
+      cockpitCardToggles.innerHTML = toggleItems.map(item => {
+        const on = Boolean(state.cockpitCards[item.key]);
+        const cls = on ? item.activeCls : 'text-slate-400 hover:text-white hover:bg-slate-800/70';
+        return `<button type="button" data-ccard="${item.key}" class="px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition ${cls}">${item.label}</button>`;
+      }).join('');
+
+      cockpitCardToggles.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.ccard;
+          const activeCount = Object.values(state.cockpitCards).filter(Boolean).length;
+          if (state.cockpitCards[k] && activeCount <= 1) return;
+          state.cockpitCards[k] = !state.cockpitCards[k];
+          saveJSON('acc_cockpit_cards', state.cockpitCards);
+          renderCarDetail(car);
+        });
+      });
+    }
+
+    function renderCarDetail(car) {
+      if (!car) {
+        carDetailEl.innerHTML = `
+          <div class="w-full rounded-2xl bg-cockpit-panel border border-cockpit-border p-8 text-center flex flex-col items-center gap-3">
+            <p class="text-sm text-slate-300 font-medium">${t('noResults')}</p>
+            <button
+              id="resetFiltersBtn"
+              type="button"
+              class="px-4 py-2 rounded-xl bg-red-500 hover:bg-red-600 text-white text-xs font-bold transition active:scale-95"
+            >
+              ${t('clearFilters')}
+            </button>
+          </div>
+        `;
+        const resetBtn = document.getElementById('resetFiltersBtn');
+        if (resetBtn) {
+          resetBtn.addEventListener('click', () => {
+            state.category = 'Todos';
+            state.brand = 'Todos';
+            state.query = '';
+            state.searchCollapsed = false;
+            searchInput.value = '';
+            clearSearchBtn.classList.add('hidden');
+            renderAll();
+          });
+        }
+        return;
+      }
+
+      const catStyle = CAT_BADGE[car.category] || CAT_BADGE.GT3;
+      const isFav = state.favorites.includes(car.id);
+
+      // Vista expandida de alto contraste para Modo Cockpit
+      if (state.cockpitMode) {
+        renderCockpitTopBar(car);
+        const { dryMap, wetMap } = getRecommendedMaps(car);
+        const psiRes = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+        const cc = state.cockpitCards;
+        const visibleCount = ['tc', 'bb', 'map', 'psi'].filter(k => cc[k]).length;
+        const gridCols = visibleCount === 1
+          ? 'grid-cols-1 max-w-xl mx-auto w-full'
+          : visibleCount === 2
+            ? 'grid-cols-1 md:grid-cols-2'
+            : visibleCount === 4
+              ? 'grid-cols-1 md:grid-cols-2 xl:grid-cols-4'
+              : 'grid-cols-1 md:grid-cols-3';
+
+        carDetailEl.innerHTML = `
+          <div class="w-full flex flex-col gap-4 sm:gap-6 py-2">
+            <div class="text-center space-y-1">
+              <div class="flex items-center justify-center gap-2">
+                <span class="text-xs font-bold uppercase tracking-widest text-red-500">${car.brand}</span>
+                <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${catStyle}">${car.category}</span>
+              </div>
+              <h2 class="text-3xl sm:text-5xl font-extrabold text-white tracking-tight">${car.name}</h2>
+              <p class="text-xs sm:text-sm text-slate-400">${car.layout} • ${car.year}</p>
+            </div>
+
+            <div class="grid ${gridCols} gap-4">
+              ${cc.tc ? `
+              <div class="rounded-2xl bg-cockpit-card border-2 border-emerald-500/40 p-5 flex flex-col gap-3">
+                <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">TC1 / TC Cut</span>
+                <div class="space-y-2">
+                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-400 uppercase">${t('dry')}</span>
+                    <span class="font-mono text-lg font-extrabold text-white">${car.tcDry}</span>
+                  </div>
+                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-sky-400 uppercase">${t('wet')}</span>
+                    <span class="font-mono text-lg font-extrabold text-white">${car.tcWet}</span>
+                  </div>
+                </div>
+              </div>` : ''}
+
+              ${cc.bb ? `
+              <div class="rounded-2xl bg-cockpit-card border-2 border-amber-500/40 p-5 flex flex-col gap-3">
+                <span class="text-xs font-bold uppercase tracking-widest text-amber-400">Brake Bias (BB)</span>
+                <div class="rounded-xl bg-cockpit-panel px-4 py-5 text-center">
+                  <span class="font-mono text-3xl font-extrabold text-white">${car.bbDry}</span>
+                </div>
+                <div class="rounded-xl bg-cockpit-panel/70 px-4 py-2.5 flex items-center justify-between text-xs">
+                  <span class="font-bold text-sky-400 uppercase">${t('wet')}</span>
+                  <span class="font-mono font-bold text-slate-200">${t('rainAdjust')}</span>
+                </div>
+              </div>` : ''}
+
+              ${cc.map ? `
+              <div class="rounded-2xl bg-cockpit-card border-2 border-red-500/40 p-5 flex flex-col gap-3">
+                <span class="text-xs font-bold uppercase tracking-widest text-red-400">ECU Maps</span>
+                <div class="space-y-2">
+                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-emerald-400 uppercase">${t('recDry')}</span>
+                    <span class="font-mono text-xl font-extrabold text-white">Map ${dryMap.num}</span>
+                  </div>
+                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
+                    <span class="text-xs font-bold text-sky-400 uppercase">${t('recWet')}</span>
+                    <span class="font-mono text-xl font-extrabold text-white">Map ${wetMap.num}</span>
+                  </div>
+                </div>
+              </div>` : ''}
+
+              ${cc.psi ? `
+              <div class="rounded-2xl bg-cockpit-card border-2 border-sky-500/40 p-5 flex flex-col gap-3">
+                <span class="text-xs font-bold uppercase tracking-widest text-sky-400">Tire Pressure (PSI)</span>
+                <div class="grid grid-cols-2 gap-2">
+                  <label class="flex flex-col gap-1 text-[10px] font-bold text-slate-400 uppercase">
+                    Setup (°C)
+                    <input id="cockpitSetupTemp" type="number" step="1" value="${state.setupTemp}" class="px-2.5 py-2 rounded-lg bg-cockpit-panel border border-cockpit-border font-mono text-base font-bold text-white" />
+                  </label>
+                  <label class="flex flex-col gap-1 text-[10px] font-bold text-slate-400 uppercase">
+                    Atual (°C)
+                    <input id="cockpitCurrentTemp" type="number" step="1" value="${state.currentTemp}" class="px-2.5 py-2 rounded-lg bg-cockpit-panel border border-cockpit-border font-mono text-base font-bold text-white" />
+                  </label>
+                </div>
+                <div class="rounded-xl bg-cockpit-panel px-4 py-3 text-center">
+                  <span id="cockpitPsiResult" class="font-mono text-2xl sm:text-3xl font-extrabold ${psiRes.cls}">${psiRes.text}</span>
+                </div>
+              </div>` : ''}
+            </div>
+            <p class="text-xs text-slate-500 text-center">${t('escHint')}</p>
+          </div>
+        `;
+
+        const csEl = document.getElementById('cockpitSetupTemp');
+        const ccEl = document.getElementById('cockpitCurrentTemp');
+        if (csEl && ccEl) {
+          const updateCockpitCalc = () => {
+            state.setupTemp = Number(csEl.value);
+            state.currentTemp = Number(ccEl.value);
+            const r = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+            const resEl = document.getElementById('cockpitPsiResult');
+            if (resEl) {
+              resEl.textContent = r.text;
+              resEl.className = `font-mono text-2xl sm:text-3xl font-extrabold ${r.cls}`;
+            }
+          };
+          csEl.addEventListener('input', updateCockpitCalc);
+          ccEl.addEventListener('input', updateCockpitCalc);
+        }
+        return;
+      }
+
+      // Vista normal completa com 4 separadores: TC / BB / MAP / Tire Pressure
+      const sourceBadge = car.dataSource === 'official'
+        ? `<span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/30 text-[11px] font-bold">${t('officialBadge')}</span>`
+        : `<span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/30 text-[11px] font-bold">${t('communityBadge')}</span>`;
+
+      const tc2Badge = car.tc2Independent
+        ? `<span class="px-2.5 py-1 rounded-lg bg-sky-500/15 text-sky-400 border border-sky-500/30 text-[11px] font-bold">${t('tc2Yes')}</span>`
+        : `<span class="px-2.5 py-1 rounded-lg bg-slate-700/60 text-slate-300 border border-slate-600 text-[11px] font-bold">${t('tc2No')}</span>`;
+
+      const rowsHtml = car.maps.map(mp => {
+        const badgeStyle = BADGE_STYLES[mp.category] || BADGE_STYLES.dry;
+        return `
+          <tr class="border-b border-cockpit-border/60 last:border-0 hover:bg-slate-800/40 transition">
+            <td class="py-3 pl-3 pr-2 font-mono font-bold text-white text-sm whitespace-nowrap">
+              <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-800 border border-slate-700">${mp.num}</span>
+            </td>
+            <td class="py-3 px-2 whitespace-nowrap">
+              <span class="inline-flex px-2.5 py-0.5 rounded-full border text-xs font-semibold ${badgeStyle}">${mp.type}</span>
+            </td>
+            <td class="py-3 px-2 text-xs text-slate-200 whitespace-nowrap font-medium">${mp.throttle}</td>
+            <td class="py-3 px-2 text-xs text-slate-300 whitespace-nowrap font-mono">${mp.fuel}</td>
+            <td class="py-3 pl-2 pr-3 text-xs text-slate-400 hidden sm:table-cell">${mp.note}</td>
+          </tr>
+        `;
+      }).join('');
+
+      const detailTabs = [
+        {
+          id: 'tc',
+          label: t('tabTc'),
+          sub: t('tabTcSub'),
+          activeCls: 'bg-emerald-500/15 border-emerald-500 text-white shadow-sm shadow-emerald-500/20',
+          iconCls: 'text-emerald-400',
+          icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></svg>`
+        },
+        {
+          id: 'bb',
+          label: t('tabBb'),
+          sub: t('tabBbSub'),
+          activeCls: 'bg-amber-500/15 border-amber-500 text-white shadow-sm shadow-amber-500/20',
+          iconCls: 'text-amber-400',
+          icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="3"/><path d="M12 3v3M12 18v3"/></svg>`
+        },
+        {
+          id: 'map',
+          label: t('tabMap'),
+          sub: t('tabMapSub'),
+          activeCls: 'bg-red-500/15 border-red-500 text-white shadow-sm shadow-red-500/20',
+          iconCls: 'text-red-400',
+          icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></svg>`
+        },
+        {
+          id: 'tyre',
+          label: t('tabTyre'),
+          sub: t('tabTyreSub'),
+          activeCls: 'bg-sky-500/15 border-sky-500 text-white shadow-sm shadow-sky-500/20',
+          iconCls: 'text-sky-400',
+          icon: `<svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/></svg>`
+        },
+      ];
+
+      const tabsHtml = detailTabs.map(tab => {
+        const active = state.activeTab === tab.id;
+        const cls = active
+          ? `${tab.activeCls} scale-[1.01]`
+          : 'bg-transparent border-transparent text-slate-400 hover:text-white hover:bg-cockpit-card/80';
+        return `
+          <button
+            type="button"
+            data-dtab="${tab.id}"
+            class="flex items-center justify-center sm:justify-start gap-2 px-3 py-2 rounded-lg border text-left transition-all duration-150 ${cls}"
+          >
+            <span class="${active ? tab.iconCls : 'text-slate-500'}">${tab.icon}</span>
+            <span class="text-xs font-extrabold uppercase tracking-wider truncate">${tab.label}</span>
+          </button>
+        `;
+      }).join('');
+
+      let activeTabContentHtml = '';
+      if (state.activeTab === 'tc') {
+        activeTabContentHtml = `
+          <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-emerald-500/15 text-emerald-400 font-mono text-xs font-bold">TC1 / TC Cut</span>
+              <h3 class="text-sm font-bold text-white">${t('guideTcTitle')}</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-cockpit-card border border-emerald-500/25 p-4 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-emerald-400 uppercase">${t('dry')}</span>
+                <span class="font-mono text-base sm:text-lg font-extrabold text-white">${car.tcDry}</span>
+              </div>
+              <div class="rounded-xl bg-cockpit-card border border-sky-500/25 p-4 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-sky-400 uppercase">${t('wet')}</span>
+                <span class="font-mono text-base sm:text-lg font-extrabold text-white">${car.tcWet}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${car.tcNote}</p>
+          </div>
+        `;
+      } else if (state.activeTab === 'bb') {
+        activeTabContentHtml = `
+          <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-4 sm:p-6 flex flex-col gap-4">
+            <div class="flex items-center gap-2">
+              <span class="px-2.5 py-1 rounded-lg bg-amber-500/15 text-amber-400 font-mono text-xs font-bold">BB</span>
+              <h3 class="text-sm font-bold text-white">Brake Bias</h3>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+              <div class="rounded-xl bg-cockpit-card border border-amber-500/30 p-4 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-amber-400 uppercase">${t('typicalRange')}</span>
+                <span class="font-mono text-xl sm:text-2xl font-extrabold text-white">${car.bbDry}</span>
+              </div>
+              <div class="rounded-xl bg-cockpit-card border border-sky-500/25 p-4 flex items-center justify-between gap-2">
+                <span class="text-xs font-bold text-sky-400 uppercase">${t('wet')}</span>
+                <span class="font-mono text-base sm:text-lg font-extrabold text-slate-100">${t('rainAdjust')}</span>
+              </div>
+            </div>
+            <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${car.bbNote} <span class="text-slate-500 italic">${t('bbDisclaimer')}</span></p>
+          </div>
+        `;
+      } else if (state.activeTab === 'map') {
+        activeTabContentHtml = `
+          <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl overflow-hidden">
+            <div class="px-4 py-3 border-b border-cockpit-border flex flex-wrap items-center justify-between gap-2">
+              <h3 class="text-xs font-bold uppercase tracking-wider text-slate-200">ECU Maps</h3>
+              <div class="flex flex-wrap items-center gap-2 text-[10px] font-semibold">
+                <span class="inline-flex items-center gap-1 text-emerald-400"><span class="w-2 h-2 rounded-full bg-emerald-400"></span>${t('dry')}</span>
+                <span class="inline-flex items-center gap-1 text-amber-400"><span class="w-2 h-2 rounded-full bg-amber-400"></span>${t('save')}</span>
+                <span class="inline-flex items-center gap-1 text-sky-400"><span class="w-2 h-2 rounded-full bg-sky-400"></span>${t('wet')}</span>
+                <span class="inline-flex items-center gap-1 text-red-400"><span class="w-2 h-2 rounded-full bg-red-400"></span>${t('emergency')}</span>
+              </div>
+            </div>
+            <div class="overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="bg-cockpit-card/70 border-b border-cockpit-border text-[10px] uppercase tracking-wider text-slate-400">
+                    <th class="py-2.5 pl-3 pr-2 font-bold">${t('mapCol')}</th>
+                    <th class="py-2.5 px-2 font-bold">${t('typeCol')}</th>
+                    <th class="py-2.5 px-2 font-bold">${t('throttleCol')}</th>
+                    <th class="py-2.5 px-2 font-bold">${t('fuelCol')}</th>
+                    <th class="py-2.5 pl-2 pr-3 font-bold hidden sm:table-cell">${t('notesCol')}</th>
+                  </tr>
+                </thead>
+                <tbody>${rowsHtml}</tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } else {
+        const res = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+        activeTabContentHtml = `
+          <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
+            <!-- Calculadora sempre no topo, sem scroll -->
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch">
+              <label class="flex flex-col justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-[11px] font-bold text-slate-300">
+                ${t('setupTempLabel')}
+                <input id="tabSetupTemp" type="number" step="1" value="${state.setupTemp}" class="bg-transparent font-mono text-xl font-extrabold text-white focus:outline-none" />
+              </label>
+              <label class="flex flex-col justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-[11px] font-bold text-slate-300">
+                ${t('currentTempLabel')}
+                <input id="tabCurrentTemp" type="number" step="1" value="${state.currentTemp}" class="bg-transparent font-mono text-xl font-extrabold text-white focus:outline-none" />
+              </label>
+              <div class="rounded-xl bg-cockpit-card border-2 border-sky-500/35 px-4 py-2.5 flex flex-col items-center justify-center text-center">
+                <span class="text-[10px] font-bold uppercase tracking-wider text-slate-400">${t('adjustLabel')}</span>
+                <span id="tabPsiResult" class="font-mono text-2xl sm:text-3xl font-extrabold ${res.cls}">${res.text}</span>
+              </div>
+            </div>
+
+            <!-- Alvos compactos -->
+            <div class="grid grid-cols-3 gap-2 text-[11px]">
+              <div class="rounded-lg bg-cockpit-card/70 border border-cockpit-border px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-slate-400">${t('tyreNormal')}</span>
+                <span class="font-mono font-bold text-emerald-400">26.5–26.7</span>
+              </div>
+              <div class="rounded-lg bg-cockpit-card/70 border border-cockpit-border px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-slate-400">${t('tyreFast')}</span>
+                <span class="font-mono font-bold text-amber-400">26.7–26.9</span>
+              </div>
+              <div class="rounded-lg bg-cockpit-card/70 border border-cockpit-border px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
+                <span class="text-slate-400">${t('tyreCurbs')}</span>
+                <span class="font-mono font-bold text-red-400">26.9–27.0</span>
+              </div>
+            </div>
+
+            <p class="text-[11px] text-sky-300/90 leading-relaxed">💡 ${t('tyreSetupHint')}</p>
+            <p class="text-[11px] text-slate-500 italic">${t('tyreGolden')}</p>
+          </div>
+        `;
+      }
+
+      const showSearchBtnHtml = state.searchCollapsed
+        ? `<button
+            id="reopenSearchBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300 transition active:scale-95"
+          >
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <circle cx="11" cy="11" r="8" />
+              <line x1="21" y1="21" x2="16.65" y2="16.65" />
+            </svg>
+            <span>${t('searchAnotherCar')}</span>
+          </button>`
+        : '';
+
+      carDetailEl.innerHTML = `
+        <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-4 sm:p-5 flex flex-col gap-4">
+          <div class="flex flex-col sm:flex-row sm:items-start justify-between gap-3">
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span class="text-[11px] font-bold uppercase tracking-wider text-red-500">${car.brand}</span>
+                <span class="px-2 py-0.5 rounded border text-[10px] font-bold uppercase ${catStyle}">${car.category}</span>
+                <span class="text-[11px] text-slate-500 font-medium">• ${car.layout}</span>
+              </div>
+              <h2 class="text-xl sm:text-2xl font-extrabold text-white tracking-tight mt-0.5 truncate">${car.name}</h2>
+              <p class="text-xs text-slate-400 mt-0.5">${car.year} • ${car.maps.length} ${t('mapsUnit')}</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              ${showSearchBtnHtml}
+              <button
+                id="detailFavBtn"
+                type="button"
+                class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${isFav ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800'}"
+              >
+                <span>${isFav ? '★' : '☆'}</span>
+                <span>${t('favorites').replace('★ ', '')}</span>
+              </button>
+              ${sourceBadge}
+              ${tc2Badge}
+            </div>
+          </div>
+
+          <!-- Separadores em segmented control fluido: TC / BB / MAP / Tire Pressure -->
+          <div class="grid grid-cols-2 sm:grid-cols-4 gap-1 p-1 rounded-xl bg-cockpit-bg border border-cockpit-border">
+            ${tabsHtml}
+          </div>
+        </div>
+
+        <!-- Conteúdo do separador ativo -->
+        ${activeTabContentHtml}
+      `;
+
+      const reopenSearchBtn = document.getElementById('reopenSearchBtn');
+      if (reopenSearchBtn) {
+        reopenSearchBtn.addEventListener('click', () => {
+          state.searchCollapsed = false;
+          renderAll();
+          searchInput.focus();
+          searchInput.select();
+        });
+      }
+
+      const detailFavBtn = document.getElementById('detailFavBtn');
+      if (detailFavBtn) {
+        detailFavBtn.addEventListener('click', () => toggleFavorite(car.id));
+      }
+
+      carDetailEl.querySelectorAll('[data-dtab]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.dtab;
+          renderCarDetail(car);
+        });
+      });
+
+      const tabSetupEl = document.getElementById('tabSetupTemp');
+      const tabCurrentEl = document.getElementById('tabCurrentTemp');
+      if (tabSetupEl && tabCurrentEl) {
+        const updateTabCalc = () => {
+          state.setupTemp = Number(tabSetupEl.value);
+          state.currentTemp = Number(tabCurrentEl.value);
+          const r = formatPsiAdjustment(state.setupTemp, state.currentTemp);
+          const tabResEl = document.getElementById('tabPsiResult');
+          if (tabResEl) {
+            tabResEl.textContent = r.text;
+            tabResEl.className = `font-mono text-2xl sm:text-3xl font-extrabold ${r.cls}`;
+          }
+          const gSetup = document.getElementById('guideSetupTemp');
+          const gCurrent = document.getElementById('guideCurrentTemp');
+          const gRes = document.getElementById('guidePsiResult');
+          if (gSetup) gSetup.value = state.setupTemp;
+          if (gCurrent) gCurrent.value = state.currentTemp;
+          if (gRes) {
+            gRes.textContent = r.text;
+            gRes.className = `font-mono font-bold ${r.cls}`;
+          }
+        };
+        tabSetupEl.addEventListener('input', updateTabCalc);
+        tabCurrentEl.addEventListener('input', updateTabCalc);
+      }
+    }
+
+    function applyCockpitLayout() {
+      const on = state.cockpitMode;
+      mainHeader.classList.toggle('hidden', on);
+      cockpitTopBar.classList.toggle('hidden', !on);
+      filtersSection.classList.toggle('hidden', on || state.searchCollapsed);
+      headerSearchBtn.classList.toggle('hidden', on || !state.searchCollapsed);
+      mainFooter.classList.toggle('hidden', on);
+
+      if (on) {
+        workspaceGrid.classList.add('min-h-[calc(100vh-120px)]', 'items-center');
+      } else {
+        workspaceGrid.classList.remove('min-h-[calc(100vh-120px)]', 'items-center');
+      }
+    }
+
+    function toggleLanguage() {
+      state.lang = state.lang === 'pt' ? 'en' : 'pt';
+      try { localStorage.setItem('acc_lang', state.lang); } catch {}
+      renderAll();
+    }
+
+    function renderAll() {
+      applyStaticTranslations();
+      applyCockpitLayout();
+      renderGuidePanel();
+      renderCategoryTabs();
+      renderBrandFilters();
+
+      const filtered = getFilteredCars();
+      renderSearchResultsBar(filtered);
+      if (filtered.length === 0) {
+        renderCarDetail(null);
+        return;
+      }
+
+      if (!filtered.some(c => c.id === state.selectedCarId)) {
+        selectCar(filtered[0].id);
+        renderSearchResultsBar(filtered);
+      }
+
+      const selectedCar = filtered.find(c => c.id === state.selectedCarId) || filtered[0];
+      renderCarDetail(selectedCar);
+    }
+
+    searchInput.addEventListener('input', (e) => {
+      state.query = e.target.value;
+      clearSearchBtn.classList.toggle('hidden', !state.query);
+      renderAll();
+    });
+
+    clearSearchBtn.addEventListener('click', () => {
+      state.query = '';
+      searchInput.value = '';
+      clearSearchBtn.classList.add('hidden');
+      searchInput.focus();
+      renderAll();
+    });
+
+    toggleGuideBtn.addEventListener('click', () => {
+      const isOpen = tcGuidePanel.classList.toggle('open');
+      toggleGuideBtn.setAttribute('aria-expanded', String(isOpen));
+      guideChevron.style.transform = isOpen ? 'rotate(180deg)' : 'rotate(0deg)';
+    });
+
+    langToggleBtn.addEventListener('click', toggleLanguage);
+    cockpitLangBtn.addEventListener('click', toggleLanguage);
+
+    headerSearchBtn.addEventListener('click', () => {
+      state.searchCollapsed = false;
+      renderAll();
+      searchInput.focus();
+      searchInput.select();
+    });
+
+    cockpitModeBtn.addEventListener('click', () => {
+      state.cockpitMode = true;
+      renderAll();
+    });
+
+    exitCockpitBtn.addEventListener('click', () => {
+      state.cockpitMode = false;
+      renderAll();
+    });
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && state.cockpitMode) {
+        state.cockpitMode = false;
+        renderAll();
+      }
+    });
+
+    renderAll();
+
+    // Registo do Service Worker para permitir instalação (PWA) no Chrome
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+  </script>
+</body>
+</html>
