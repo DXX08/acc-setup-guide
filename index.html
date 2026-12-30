@@ -52,6 +52,20 @@
     }
     .accordion-content.open { grid-template-rows: 1fr; }
     .accordion-inner { overflow: hidden; }
+    /* Dica visual de scroll horizontal nas barras */
+    .scroll-fade-wrap {
+      position: relative;
+    }
+    .scroll-fade-wrap::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      right: 0;
+      bottom: 0;
+      width: 28px;
+      pointer-events: none;
+      background: linear-gradient(to right, rgba(17, 21, 29, 0), rgba(17, 21, 29, 0.96));
+    }
   </style>
 </head>
 <body class="bg-cockpit-bg text-slate-100 font-sans antialiased min-h-screen flex flex-col">
@@ -74,19 +88,19 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-end gap-1 sm:gap-2 shrink-0">
-        <!-- Botão rápido para reabrir pesquisa quando recolhida -->
+      <div class="flex items-center justify-end gap-1.5 sm:gap-2 shrink-0">
+        <!-- Botão rápido para reabrir pesquisa / trocar carro quando recolhida -->
         <button
           id="headerSearchBtn"
           type="button"
-          class="hidden inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-slate-200 transition active:scale-95"
-          title="Pesquisar"
+          class="hidden inline-flex items-center gap-1 p-1.5 sm:px-3 sm:py-2 rounded-lg sm:rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-[11px] sm:text-xs font-bold text-red-300 transition active:scale-95"
+          title="Trocar carro"
         >
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <svg class="w-4 h-4 text-red-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />
           </svg>
-          <span id="headerSearchBtnText" class="hidden sm:inline">Pesquisar</span>
+          <span id="headerSearchBtnText" class="hidden sm:inline">Trocar</span>
         </button>
 
         <!-- Botão de Idioma PT / EN -->
@@ -103,7 +117,8 @@
         <button
           id="cockpitModeBtn"
           type="button"
-          class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-400 transition active:scale-95"
+          class="inline-flex items-center gap-1.5 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-red-400 transition active:scale-95"
+          title="Modo Cockpit"
         >
           <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="2" y="3" width="20" height="14" rx="2" ry="2" />
@@ -113,21 +128,21 @@
           <span id="cockpitBtnText" class="hidden sm:inline">Modo Cockpit</span>
         </button>
 
-        <!-- Botão do Guia Rápido recolhível -->
+        <!-- Botão do Guia Rápido recolhível — com visibilidade destacada no telemóvel -->
         <button
           id="toggleGuideBtn"
           type="button"
-          class="inline-flex items-center gap-1 px-2 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-semibold text-slate-200 transition active:scale-95"
+          class="inline-flex items-center gap-1 px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-lg sm:rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-500/50 text-[11px] sm:text-xs font-extrabold text-amber-300 shadow-sm shadow-amber-500/10 transition active:scale-95"
           aria-expanded="false"
           aria-controls="tcGuidePanel"
         >
-          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 text-amber-400 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
             <circle cx="12" cy="12" r="10" />
             <line x1="12" y1="16" x2="12" y2="12" />
             <line x1="12" y1="8" x2="12.01" y2="8" />
           </svg>
-          <span id="guideBtnText" class="hidden sm:inline">Guia Rápido</span>
-          <svg id="guideChevron" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-slate-400 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+          <span id="guideBtnText">Guia</span>
+          <svg id="guideChevron" class="w-3 h-3 sm:w-3.5 sm:h-3.5 text-amber-300 transition-transform duration-200" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4">
             <polyline points="6 9 12 15 18 9" />
           </svg>
         </button>
@@ -145,20 +160,21 @@
   </header>
 
   <!-- Barra superior do Modo Cockpit (oculta fora do modo cockpit) -->
-  <div id="cockpitTopBar" class="hidden sticky top-0 z-40 bg-cockpit-bg/95 backdrop-blur-md border-b border-cockpit-border px-3 sm:px-6 py-3">
-    <div class="max-w-7xl mx-auto flex flex-wrap items-center justify-between gap-2">
-      <div id="cockpitFavSwitcher" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar"></div>
-      <div id="cockpitCardToggles" class="flex items-center gap-1 bg-cockpit-panel border border-cockpit-border rounded-xl p-1"></div>
-      <div class="flex items-center gap-2 shrink-0">
+  <div id="cockpitTopBar" class="hidden sticky top-0 z-40 bg-cockpit-bg/95 backdrop-blur-md border-b border-cockpit-border px-3 sm:px-6 py-2.5">
+    <div class="max-w-7xl mx-auto flex items-center justify-between gap-2">
+      <!-- Esquerda: Toggles dos cartões TC / BB / MAP / PSI -->
+      <div id="cockpitCardToggles" class="flex items-center gap-1 bg-cockpit-panel border border-cockpit-border rounded-xl p-1 overflow-x-auto no-scrollbar"></div>
+      <!-- Direita: Botões EN e Sair -->
+      <div class="flex items-center gap-1.5 shrink-0">
         <button
           id="cockpitLangBtn"
           type="button"
-          class="px-2.5 py-2 rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-slate-200 transition active:scale-95"
+          class="px-2.5 py-1.5 rounded-xl bg-cockpit-card hover:bg-slate-800 border border-cockpit-border text-xs font-bold text-slate-200 transition active:scale-95"
         >EN</button>
         <button
           id="exitCockpitBtn"
           type="button"
-          class="inline-flex items-center gap-1.5 px-3 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition active:scale-95"
+          class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-xs font-bold text-white transition active:scale-95"
         >
           <span id="exitCockpitText">Sair</span>
         </button>
@@ -169,10 +185,8 @@
   <!-- Conteúdo principal -->
   <main class="max-w-7xl w-full mx-auto px-3 sm:px-6 py-4 sm:py-6 flex-1 flex flex-col gap-4 sm:gap-5">
 
-    <!-- Barra de pesquisa + Separadores de Categoria + Filtros de Marca -->
+    <!-- Barra de pesquisa + Filtros de Marca (com Favoritos) + Modelos da Marca -->
     <section id="filtersSection" class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-3 sm:p-4 flex flex-col gap-3">
-      <div id="categoryTabs" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
-
       <div class="relative">
         <svg class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
           <circle cx="11" cy="11" r="8" />
@@ -181,8 +195,8 @@
         <input
           id="searchInput"
           type="text"
-          placeholder="Pesquisar carro ou marca (ex: 650S, 720S, 296, GT4, 935, Cup, MC20...)"
-          class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-red-500/60 focus:border-red-500 transition"
+          placeholder="Pesquisar carro ou marca (ex: 296, 720S...)"
+          class="w-full pl-10 pr-10 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-sm text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-slate-400/40 focus:border-slate-500 transition"
           autocomplete="off"
         />
         <button
@@ -198,10 +212,18 @@
         </button>
       </div>
 
-      <!-- Resultados rápidos da pesquisa (visíveis apenas quando há texto na pesquisa) -->
-      <div id="searchResultsBar" class="hidden flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <!-- Filtros de Marca (com Todos e ★ Favoritos) -->
+      <div class="scroll-fade-wrap">
+        <div id="brandFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6 pb-0.5"></div>
+      </div>
 
-      <div id="brandFilters" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <!-- Resultados rápidos da pesquisa OU todos os modelos da marca selecionada -->
+      <div id="modelsBarWrapper" class="hidden pt-2 border-t border-cockpit-border/60 flex flex-col gap-1.5">
+        <span id="modelsBarLabel" class="text-[10px] font-bold uppercase tracking-wider text-slate-400 px-0.5"></span>
+        <div class="scroll-fade-wrap">
+          <div id="searchResultsBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pr-6 pb-0.5"></div>
+        </div>
+      </div>
     </section>
 
     <!-- Layout responsivo: Detalhe do carro a largura total -->
@@ -347,10 +369,10 @@
     ];
 
     /**
-     * Base de dados completa: GT3, GT4 (11), GT2 e Cup & ST.
+     * Base de dados completa: 54 carros (31 GT3, 11 GT4, 6 GT2 e 6 Cup & ST).
      */
     const CARS_DATA = [
-      // ===================== GT3 =====================
+      // ===================== GT3 (31) =====================
       { id: 'aston-v12-vantage', brand: 'Aston Martin', category: 'GT3', dataSource: 'official', name: 'Aston Martin V12 Vantage GT3', year: '2013–2018 • 6.0L V12 NA', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 2–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–4', tcNote: 'V12 atmosférico com excelente resposta linear. Evita TC Cut alto para manter embalo em curva lenta.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal: trabalha bem com BB mais à frente.', maps: MAPS_OFFICIAL_8_STD },
       { id: 'aston-v8-vantage', brand: 'Aston Martin', category: 'GT3', dataSource: 'official', name: 'Aston Martin V8 Vantage GT3', year: '2019 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: true, tcDry: 'TC1: 3–5 | TC Cut: 0–2', tcWet: 'TC1: 6–9 | TC Cut: 2–5', tcNote: 'Muito estável e previsível. Em seco anda com TC Cut em 0–1 na maioria das pistas.', bbDry: '54.0% – 60.0%', bbNote: 'Motor frontal muito estável na travagem.', maps: MAPS_OFFICIAL_8_STD },
       { id: 'audi-r8-lms', brand: 'Audi', category: 'GT3', dataSource: 'official', name: 'Audi R8 LMS GT3', year: '2015–2018 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup (sem TC2/Cut independente).', bbDry: '51.0% – 56.0%', bbNote: 'Motor central ágil na entrada.', maps: MAPS_OFFICIAL_8_STD },
@@ -383,7 +405,7 @@
       { id: 'porsche-992', brand: 'Porsche', category: 'GT3', dataSource: 'community', name: 'Porsche 992 GT3 R', year: '2023 • 4.2L Flat-6', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Apenas TC1 ajustável no setup.', bbDry: '47.0% – 51.0%', bbNote: 'Sobe 0.5%–1.0% à chuva ou com menos combustível.', maps: MAPS_PORSCHE_991_10 },
       { id: 'reiter-rex', brand: 'Reiter', category: 'GT3', dataSource: 'community', name: 'Reiter Engineering R-EX GT3', year: '2017 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 4–6 | TC Cut: 1–3', tcWet: 'TC1: 7–10 | TC Cut: 3–5', tcNote: 'Exige cuidado com a traseira e TC mais conservador.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_OFFICIAL_8_STD },
 
-      // ===================== GT4 =====================
+      // ===================== GT4 (11) =====================
       { id: 'alpine-a110-gt4', brand: 'Alpine', category: 'GT4', dataSource: 'community', name: 'Alpine A110 GT4', year: 'GT4 • 1.8L Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Super leve e ágil.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central muito leve.', maps: MAPS_GT4_STD },
       { id: 'aston-v8-gt4', brand: 'Aston Martin', category: 'GT4', dataSource: 'community', name: 'Aston Martin V8 Vantage GT4', year: 'GT4 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 3–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Estável e ótimo para aprender nos GT4.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro estável.', maps: MAPS_GT4_STD },
       { id: 'audi-r8-gt4', brand: 'Audi', category: 'GT4', dataSource: 'community', name: 'Audi R8 LMS GT4', year: 'GT4 • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Muito rápido em reta.', bbDry: '51.0% – 56.0%', bbNote: 'Motor central.', maps: MAPS_GT4_STD },
@@ -396,7 +418,7 @@
       { id: 'mercedes-amg-gt4', brand: 'Mercedes', category: 'GT4', dataSource: 'community', name: 'Mercedes-AMG GT4', year: 'GT4 • 4.0L V8 Twin-Turbo', layout: 'Motor Dianteiro', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Muito estável em stints longos.', bbDry: '54.0% – 60.0%', bbNote: 'Motor dianteiro seguro.', maps: MAPS_GT4_STD },
       { id: 'porsche-718-gt4', brand: 'Porsche', category: 'GT4', dataSource: 'community', name: 'Porsche 718 Cayman GT4 CS', year: 'GT4 • 3.8L Flat-6', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–8 (sem TC Cut)', tcNote: 'Muito equilibrado e dócil.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente em trail braking.', maps: MAPS_GT4_STD },
 
-      // ===================== GT2 =====================
+      // ===================== GT2 (6) =====================
       { id: 'audi-r8-gt2', brand: 'Audi', category: 'GT2', dataSource: 'community', name: 'Audi R8 LMS GT2', year: 'GT2 • 5.2L V10 NA (640 cv)', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Muita potência e menos apoio aero que um GT3.', bbDry: '51.0% – 56.0%', bbNote: 'Trava cedo e com suavidade.', maps: MAPS_OFFICIAL_8_STD },
       { id: 'ktm-xbow-gt2', brand: 'KTM', category: 'GT2', dataSource: 'community', name: 'KTM X-Bow GT2', year: 'GT2 • 2.5L Inline-5 Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–9 (sem TC Cut)', tcNote: 'Muito leve e veloz em reta.', bbDry: '51.0% – 56.0%', bbNote: 'Excelente poder de travagem.', maps: MAPS_OFFICIAL_8_STD },
       { id: 'maserati-mc20-gt2', brand: 'Maserati', category: 'GT2', dataSource: 'community', name: 'Maserati MC20 GT2', year: 'GT2 • 3.0L V6 Twin-Turbo', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 3–6 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Velocidade de ponta impressionante.', bbDry: '51.0% – 56.0%', bbNote: 'Equilibrado nas travagens.', maps: MAPS_OFFICIAL_8_STD },
@@ -404,7 +426,7 @@
       { id: 'porsche-935', brand: 'Porsche', category: 'GT2', dataSource: 'community', name: 'Porsche 935 (2019)', year: 'GT2 • 3.8L Flat-6 Twin-Turbo', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–7 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Potência brutal com motor traseiro.', bbDry: '47.0% – 51.0%', bbNote: 'Sobe 0.5%–1.0% com depósito vazio.', maps: MAPS_PORSCHE_991_10 },
       { id: 'porsche-911-gt2-rs', brand: 'Porsche', category: 'GT2', dataSource: 'community', name: 'Porsche 911 GT2 RS CS', year: 'GT2 • 3.8L Flat-6 Twin-Turbo', layout: 'Motor Traseiro', tc2Independent: false, tcDry: 'TC1: 4–7 (sem TC Cut)', tcWet: 'TC1: 7–10 (sem TC Cut)', tcNote: 'Muito exigente na tração à saída.', bbDry: '47.0% – 51.0%', bbNote: 'Mantém margem de segurança no BB.', maps: MAPS_PORSCHE_991_10 },
 
-      // ===================== Cup & ST =====================
+      // ===================== Cup & ST (6) =====================
       { id: 'ferrari-488-challenge', brand: 'Ferrari', category: 'Cup & ST', dataSource: 'community', name: 'Ferrari 488 Challenge Evo', year: 'Challenge • V8 Twin-Turbo', layout: 'Motor Central', tc2Independent: true, tcDry: 'TC1: 3–6 | TC Cut: 0–2', tcWet: 'TC1: 7–9 | TC Cut: 3–5', tcNote: 'Mais potência e menos aero que o 488 GT3.', bbDry: '51.0% – 56.0%', bbNote: 'Trava mais cedo que num GT3.', maps: MAPS_CUP_STD },
       { id: 'lamborghini-st', brand: 'Lamborghini', category: 'Cup & ST', dataSource: 'community', name: 'Lamborghini Huracán ST', year: 'Super Trofeo • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Vivo de traseira em curvas rápidas.', bbDry: '51.0% – 56.0%', bbNote: 'Subir o BB estabiliza em chicanes rápidas.', maps: MAPS_CUP_STD },
       { id: 'lamborghini-st-evo2', brand: 'Lamborghini', category: 'Cup & ST', dataSource: 'community', name: 'Lamborghini Huracán ST Evo2', year: 'Super Trofeo • 5.2L V10 NA', layout: 'Motor Central', tc2Independent: false, tcDry: 'TC1: 2–5 (sem TC Cut)', tcWet: 'TC1: 6–9 (sem TC Cut)', tcNote: 'Mais veloz e estável que o ST original.', bbDry: '51.0% – 56.0%', bbNote: 'Sobe 1%–1.5% em pista húmida.', maps: MAPS_CUP_STD },
@@ -422,12 +444,12 @@
         subtitle: 'GT3, GT4, GT2 & Cup/ST • Consulta rápida de cockpit',
         cockpitMode: 'Modo Cockpit',
         exitCockpit: 'Sair',
-        guideBtn: 'Guia Rápido',
-        searchPlaceholder: 'Pesquisar carro ou marca (ex: 650S, 720S, 296, GT4, 935, Cup, MC20...)',
-        searchAnotherCar: 'Pesquisar outro carro',
-        searchShort: 'Pesquisar',
+        guideBtn: 'Guia',
+        searchPlaceholder: 'Pesquisar carro ou marca (ex: 296, 720S...)',
+        searchAnotherCar: 'Trocar Carro',
+        searchShort: 'Trocar',
         all: 'Todos',
-        favorites: '★ Favoritos',
+        favorites: 'Favoritos',
         noResults: 'Nenhum carro encontrado para os filtros atuais.',
         clearFilters: 'Limpar filtros',
         officialBadge: '✓ Oficial (Kunos)',
@@ -481,18 +503,20 @@
         tyreNormal: 'Pistas normais',
         tyreFast: 'Pistas rápidas',
         tyreCurbs: 'Lancis agressivos',
-        tyreGolden: 'Regra de ouro: não alteres mais nada no setup antes de acertares as pressões e temperaturas dos pneus.'
+        tyreGolden: 'Regra de ouro: não alteres mais nada no setup antes de acertares as pressões e temperaturas dos pneus.',
+        brandModelsLabel: 'Modelos',
+        searchResultsLabel: 'Resultados da pesquisa'
       },
       en: {
         subtitle: 'GT3, GT4, GT2 & Cup/ST • Quick cockpit reference',
         cockpitMode: 'Cockpit Mode',
         exitCockpit: 'Exit',
-        guideBtn: 'Quick Guide',
-        searchPlaceholder: 'Search car or brand (e.g. 650S, 720S, 296, GT4, 935, Cup, MC20...)',
-        searchAnotherCar: 'Search another car',
-        searchShort: 'Search',
+        guideBtn: 'Guide',
+        searchPlaceholder: 'Search car or brand (e.g. 296, 720S...)',
+        searchAnotherCar: 'Change Car',
+        searchShort: 'Change',
         all: 'All',
-        favorites: '★ Favorites',
+        favorites: 'Favorites',
         noResults: 'No cars found for the current filters.',
         clearFilters: 'Clear filters',
         officialBadge: '✓ Official (Kunos)',
@@ -546,7 +570,9 @@
         tyreNormal: 'Normal tracks',
         tyreFast: 'Fast tracks',
         tyreCurbs: 'Nasty curbs',
-        tyreGolden: 'Golden rule: do not change anything else in the setup until tyre pressures and temps are dialed in.'
+        tyreGolden: 'Golden rule: do not change anything else in the setup until tyre pressures and temps are dialed in.',
+        brandModelsLabel: 'Models',
+        searchResultsLabel: 'Search results'
       }
     };
 
@@ -563,8 +589,6 @@
       GT2: 'bg-purple-500/15 text-purple-300 border-purple-500/30',
       'Cup & ST': 'bg-sky-500/15 text-sky-400 border-sky-500/30',
     };
-
-    const CATEGORIES = ['Todos', 'Favoritos', 'GT3', 'GT4', 'GT2', 'Cup & ST'];
 
     function loadJSON(key, fallback) {
       try {
@@ -592,7 +616,6 @@
 
     let state = {
       lang: (localStorage.getItem('acc_lang') === 'en') ? 'en' : 'pt',
-      category: 'Todos',
       brand: 'Todos',
       query: '',
       selectedCarId: loadLastCarId(),
@@ -610,14 +633,14 @@
     const mainHeader = document.getElementById('mainHeader');
     const headerSearchBtn = document.getElementById('headerSearchBtn');
     const cockpitTopBar = document.getElementById('cockpitTopBar');
-    const cockpitFavSwitcher = document.getElementById('cockpitFavSwitcher');
     const cockpitCardToggles = document.getElementById('cockpitCardToggles');
     const filtersSection = document.getElementById('filtersSection');
     const workspaceGrid = document.getElementById('workspaceGrid');
     const mainFooter = document.getElementById('mainFooter');
-    const categoryTabsEl = document.getElementById('categoryTabs');
     const searchInput = document.getElementById('searchInput');
     const clearSearchBtn = document.getElementById('clearSearchBtn');
+    const modelsBarWrapper = document.getElementById('modelsBarWrapper');
+    const modelsBarLabel = document.getElementById('modelsBarLabel');
     const searchResultsBar = document.getElementById('searchResultsBar');
     const brandFiltersEl = document.getElementById('brandFilters');
     const carDetailEl = document.getElementById('carDetail');
@@ -630,6 +653,39 @@
     const cockpitModeBtn = document.getElementById('cockpitModeBtn');
     const exitCockpitBtn = document.getElementById('exitCockpitBtn');
 
+    // Screen Wake Lock API: mantém o ecrã sempre ligado no Modo Cockpit
+    let wakeLock = null;
+
+    async function requestWakeLock() {
+      try {
+        if ('wakeLock' in navigator && state.cockpitMode) {
+          wakeLock = await navigator.wakeLock.request('screen');
+          wakeLock.addEventListener('release', () => {
+            wakeLock = null;
+          });
+        }
+      } catch (err) {
+        // Ignora silenciosamente caso o browser não suporte ou bloqueie
+      }
+    }
+
+    async function releaseWakeLock() {
+      try {
+        if (wakeLock) {
+          await wakeLock.release();
+          wakeLock = null;
+        }
+      } catch (err) {
+        wakeLock = null;
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && state.cockpitMode) {
+        requestWakeLock();
+      }
+    });
+
     function formatPsiAdjustment(setupTemp, currentTemp) {
       const diff = Number(currentTemp) - Number(setupTemp);
       if (isNaN(diff)) return { text: '0.0 PSI', cls: 'text-slate-300' };
@@ -640,6 +696,27 @@
         text: `${sign}${adj.toFixed(1)} PSI`,
         cls: adj < 0 ? 'text-amber-400' : 'text-sky-400'
       };
+    }
+
+    function renderTcBadges(tcString, tone = 'emerald') {
+      const accentText = tone === 'sky' ? 'text-sky-300' : 'text-emerald-300';
+      const pillBorder = tone === 'sky' ? 'border-sky-500/30 bg-sky-500/10' : 'border-emerald-500/30 bg-emerald-500/10';
+      const parts = tcString.split('|').map(s => s.trim());
+
+      return parts.map(part => {
+        if (part.includes(':')) {
+          const [rawLabel, rawVal] = part.split(':');
+          const label = rawLabel.trim();
+          const val = rawVal.trim();
+          return `
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg border ${pillBorder}">
+              <span class="text-[10px] font-extrabold uppercase tracking-wider ${accentText}">${label}</span>
+              <span class="font-mono text-sm sm:text-base font-extrabold text-white">${val}</span>
+            </span>
+          `;
+        }
+        return `<span class="font-mono text-sm font-bold text-white">${part}</span>`;
+      }).join('');
     }
 
     function selectCar(carId) {
@@ -752,52 +829,25 @@
       cEl.addEventListener('input', onGuideCalc);
     }
 
-    function renderCategoryTabs() {
-      categoryTabsEl.innerHTML = CATEGORIES.map(cat => {
-        let count = CARS_DATA.length;
-        if (cat === 'Favoritos') count = state.favorites.length;
-        else if (cat !== 'Todos') count = CARS_DATA.filter(c => c.category === cat).length;
-
-        const label = cat === 'Todos' ? t('all') : (cat === 'Favoritos' ? t('favorites') : cat);
-        const active = state.category === cat;
-        const cls = active
-          ? 'bg-white text-slate-950 border-white shadow-sm'
-          : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800 hover:text-white';
-
-        return `
-          <button
-            type="button"
-            data-cat="${cat}"
-            class="px-3.5 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition active:scale-95 flex items-center gap-1.5 ${cls}"
-          >
-            <span>${label}</span>
-            <span class="font-mono text-[10px] ${active ? 'text-slate-600' : 'text-slate-500'}">${count}</span>
-          </button>
-        `;
-      }).join('');
-
-      categoryTabsEl.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.category = btn.dataset.cat;
-          state.brand = 'Todos';
-          renderAll();
-        });
-      });
-    }
-
     function renderBrandFilters() {
-      let pool = CARS_DATA;
-      if (state.category === 'Favoritos') pool = CARS_DATA.filter(c => state.favorites.includes(c.id));
-      else if (state.category !== 'Todos') pool = CARS_DATA.filter(c => c.category === state.category);
+      if (!brandFiltersEl) return;
+      const allBrands = Array.from(new Set(CARS_DATA.map(c => c.brand))).sort();
+      const items = ['Todos', 'Favoritos', ...allBrands];
 
-      const brands = ['Todos', ...Array.from(new Set(pool.map(c => c.brand))).sort()];
-
-      brandFiltersEl.innerHTML = brands.map(brand => {
+      brandFiltersEl.innerHTML = items.map(brand => {
         const active = state.brand === brand;
-        const label = brand === 'Todos' ? t('all') : brand;
+        let label = brand;
+        if (brand === 'Todos') {
+          label = t('all');
+        } else if (brand === 'Favoritos') {
+          const favCount = state.favorites.length > 0 ? ` <span class="font-mono text-[10px] opacity-80">(${state.favorites.length})</span>` : '';
+          label = `<span class="text-amber-400">★</span> ${t('favorites')}${favCount}`;
+        }
+
         const cls = active
-          ? 'bg-red-500 text-white border-red-500 shadow-sm shadow-red-500/30'
+          ? 'bg-red-500/15 text-white border-red-500/50 shadow-sm'
           : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800 hover:text-white';
+
         return `
           <button
             type="button"
@@ -819,36 +869,52 @@
 
     function getFilteredCars() {
       const q = state.query.trim().toLowerCase();
-      return CARS_DATA.filter(car => {
-        const matchCat =
-          state.category === 'Todos' ||
-          (state.category === 'Favoritos' && state.favorites.includes(car.id)) ||
-          car.category === state.category;
-        const matchBrand = state.brand === 'Todos' || car.brand === state.brand;
-        const matchQuery = !q ||
+      // Quando há texto na pesquisa, prevalece sobre qualquer filtro de marca ou favoritos
+      if (q) {
+        return CARS_DATA.filter(car =>
           car.name.toLowerCase().includes(q) ||
           car.brand.toLowerCase().includes(q) ||
           car.category.toLowerCase().includes(q) ||
-          car.year.toLowerCase().includes(q);
-        return matchCat && matchBrand && matchQuery;
-      });
+          car.year.toLowerCase().includes(q)
+        );
+      }
+
+      if (state.brand === 'Favoritos') {
+        return CARS_DATA.filter(car => state.favorites.includes(car.id));
+      }
+
+      if (state.brand !== 'Todos') {
+        return CARS_DATA.filter(car => car.brand === state.brand);
+      }
+
+      return CARS_DATA;
     }
 
     function renderSearchResultsBar(filtered) {
       const hasQuery = state.query.trim().length > 0;
-      if (!hasQuery || filtered.length === 0) {
-        searchResultsBar.classList.add('hidden');
+      const hasBrand = state.brand !== 'Todos';
+
+      if ((!hasQuery && !hasBrand) || filtered.length === 0) {
+        modelsBarWrapper.classList.add('hidden');
         searchResultsBar.innerHTML = '';
         return;
       }
 
-      searchResultsBar.classList.remove('hidden');
+      modelsBarWrapper.classList.remove('hidden');
+      if (hasQuery) {
+        modelsBarLabel.textContent = `${t('searchResultsLabel')} (${filtered.length})`;
+      } else if (state.brand === 'Favoritos') {
+        modelsBarLabel.textContent = `★ ${t('favorites')} (${filtered.length})`;
+      } else {
+        modelsBarLabel.textContent = `${t('brandModelsLabel')} • ${state.brand} (${filtered.length})`;
+      }
+
       searchResultsBar.innerHTML = filtered.map(car => {
         const active = car.id === state.selectedCarId;
         const cls = active
-          ? 'bg-amber-500 text-slate-950 border-amber-500 shadow-sm shadow-amber-500/25'
+          ? 'bg-red-500/15 text-white border-red-500/50 shadow-sm'
           : 'bg-cockpit-card text-slate-200 border-cockpit-border hover:bg-slate-800 hover:text-white';
-        const catStyle = active ? 'text-slate-800' : 'text-slate-400';
+        const catStyle = active ? 'text-red-300' : 'text-slate-400';
         return `
           <button
             type="button"
@@ -871,23 +937,6 @@
     }
 
     function renderCockpitTopBar(car) {
-      const favCars = CARS_DATA.filter(c => state.favorites.includes(c.id));
-      const pool = favCars.length > 0 ? favCars : [car];
-      cockpitFavSwitcher.innerHTML = pool.map(c => {
-        const active = c.id === car.id;
-        const cls = active
-          ? 'bg-red-500 text-white border-red-500'
-          : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800';
-        return `<button type="button" data-cid="${c.id}" class="px-3 py-1.5 rounded-xl border text-xs font-bold whitespace-nowrap transition ${cls}">${c.name}</button>`;
-      }).join('');
-
-      cockpitFavSwitcher.querySelectorAll('button').forEach(btn => {
-        btn.addEventListener('click', () => {
-          selectCar(btn.dataset.cid);
-          renderAll();
-        });
-      });
-
       const toggleItems = [
         { key: 'tc', label: 'TC', activeCls: 'bg-emerald-500 text-slate-950' },
         { key: 'bb', label: 'BB', activeCls: 'bg-amber-500 text-slate-950' },
@@ -930,7 +979,6 @@
         const resetBtn = document.getElementById('resetFiltersBtn');
         if (resetBtn) {
           resetBtn.addEventListener('click', () => {
-            state.category = 'Todos';
             state.brand = 'Todos';
             state.query = '';
             state.searchCollapsed = false;
@@ -975,14 +1023,14 @@
               ${cc.tc ? `
               <div class="rounded-2xl bg-cockpit-card border-2 border-emerald-500/40 p-5 flex flex-col gap-3">
                 <span class="text-xs font-bold uppercase tracking-widest text-emerald-400">TC1 / TC Cut</span>
-                <div class="space-y-2">
-                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-emerald-400 uppercase">${t('dry')}</span>
-                    <span class="font-mono text-lg font-extrabold text-white">${car.tcDry}</span>
+                <div class="space-y-2.5">
+                  <div class="rounded-xl bg-cockpit-panel p-3.5 flex flex-col gap-2">
+                    <span class="text-[11px] font-extrabold text-emerald-400 uppercase tracking-wider">${t('dry')}</span>
+                    <div class="flex flex-wrap items-center gap-2">${renderTcBadges(car.tcDry, 'emerald')}</div>
                   </div>
-                  <div class="rounded-xl bg-cockpit-panel px-4 py-3 flex items-center justify-between gap-2">
-                    <span class="text-xs font-bold text-sky-400 uppercase">${t('wet')}</span>
-                    <span class="font-mono text-lg font-extrabold text-white">${car.tcWet}</span>
+                  <div class="rounded-xl bg-cockpit-panel p-3.5 flex flex-col gap-2">
+                    <span class="text-[11px] font-extrabold text-sky-400 uppercase tracking-wider">${t('wet')}</span>
+                    <div class="flex flex-wrap items-center gap-2">${renderTcBadges(car.tcWet, 'sky')}</div>
                   </div>
                 </div>
               </div>` : ''}
@@ -1142,13 +1190,13 @@
               <h3 class="text-sm font-bold text-white">${t('guideTcTitle')}</h3>
             </div>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
-              <div class="rounded-xl bg-cockpit-card border border-emerald-500/25 p-4 flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-emerald-400 uppercase">${t('dry')}</span>
-                <span class="font-mono text-base sm:text-lg font-extrabold text-white">${car.tcDry}</span>
+              <div class="rounded-xl bg-cockpit-card border border-emerald-500/25 p-3.5 sm:p-4 flex flex-col gap-2.5">
+                <span class="text-xs font-extrabold text-emerald-400 uppercase tracking-wider">${t('dry')}</span>
+                <div class="flex flex-wrap items-center gap-2">${renderTcBadges(car.tcDry, 'emerald')}</div>
               </div>
-              <div class="rounded-xl bg-cockpit-card border border-sky-500/25 p-4 flex items-center justify-between gap-2">
-                <span class="text-xs font-bold text-sky-400 uppercase">${t('wet')}</span>
-                <span class="font-mono text-base sm:text-lg font-extrabold text-white">${car.tcWet}</span>
+              <div class="rounded-xl bg-cockpit-card border border-sky-500/25 p-3.5 sm:p-4 flex flex-col gap-2.5">
+                <span class="text-xs font-extrabold text-sky-400 uppercase tracking-wider">${t('wet')}</span>
+                <div class="flex flex-wrap items-center gap-2">${renderTcBadges(car.tcWet, 'sky')}</div>
               </div>
             </div>
             <p class="text-xs sm:text-sm text-slate-300 leading-relaxed">${car.tcNote}</p>
@@ -1206,7 +1254,6 @@
         const res = formatPsiAdjustment(state.setupTemp, state.currentTemp);
         activeTabContentHtml = `
           <div class="bg-cockpit-panel border border-cockpit-border rounded-2xl p-4 sm:p-5 flex flex-col gap-3">
-            <!-- Calculadora sempre no topo, sem scroll -->
             <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5 items-stretch">
               <label class="flex flex-col justify-center gap-1 px-3.5 py-2.5 rounded-xl bg-cockpit-card border border-cockpit-border text-[11px] font-bold text-slate-300">
                 ${t('setupTempLabel')}
@@ -1222,7 +1269,6 @@
               </div>
             </div>
 
-            <!-- Alvos compactos -->
             <div class="grid grid-cols-3 gap-2 text-[11px]">
               <div class="rounded-lg bg-cockpit-card/70 border border-cockpit-border px-2.5 py-1.5 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-0.5">
                 <span class="text-slate-400">${t('tyreNormal')}</span>
@@ -1248,7 +1294,7 @@
         ? `<button
             id="reopenSearchBtn"
             type="button"
-            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-xs font-bold text-red-300 transition active:scale-95"
+            class="inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-red-500/15 hover:bg-red-500/25 border border-red-500/40 text-[11px] font-bold text-red-300 transition active:scale-95"
           >
             <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <circle cx="11" cy="11" r="8" />
@@ -1278,7 +1324,7 @@
                 class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg border text-[11px] font-bold transition active:scale-95 ${isFav ? 'bg-amber-500/20 text-amber-300 border-amber-500/40' : 'bg-cockpit-card text-slate-300 border-cockpit-border hover:bg-slate-800'}"
               >
                 <span>${isFav ? '★' : '☆'}</span>
-                <span>${t('favorites').replace('★ ', '')}</span>
+                <span>${t('favorites')}</span>
               </button>
               ${sourceBadge}
               ${tc2Badge}
@@ -1369,7 +1415,6 @@
       applyStaticTranslations();
       applyCockpitLayout();
       renderGuidePanel();
-      renderCategoryTabs();
       renderBrandFilters();
 
       const filtered = getFilteredCars();
@@ -1420,17 +1465,20 @@
 
     cockpitModeBtn.addEventListener('click', () => {
       state.cockpitMode = true;
+      requestWakeLock();
       renderAll();
     });
 
     exitCockpitBtn.addEventListener('click', () => {
       state.cockpitMode = false;
+      releaseWakeLock();
       renderAll();
     });
 
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape' && state.cockpitMode) {
         state.cockpitMode = false;
+        releaseWakeLock();
         renderAll();
       }
     });
